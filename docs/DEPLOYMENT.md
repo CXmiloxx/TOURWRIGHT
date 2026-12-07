@@ -31,7 +31,8 @@ One video being rendered ≈ one Chromium + one ffmpeg:
 Browser walkthroughs record in real time: a 5-minute video takes about 5 minutes plus the off-camera waits.
 Throughput grows linearly with workers. Slides do not record in real time.
 
-Rules of thumb: `TOURWRIGHT_CONCURRENCY=1` per worker and more workers rather than more concurrency;
+Rules of thumb: `TOURWRIGHT_CONCURRENCY=1` per worker and more workers rather than more concurrency (several
+workers on one machine: `TOURWRIGHT_BROWSER_SLOTS` keeps them from filming more than it can at once);
 `TOURWRIGHT_FFMPEG_THREADS` = the CPUs you give each worker; `shm_size: 1gb` per worker container.
 On virtual machines with a generic CPU model (`QEMU Virtual CPU`, no AVX2 passed through) x264 is several times
 slower: set `TOURWRIGHT_PRESET=veryfast`, or expose the host CPU to the VM (`-cpu host`).
@@ -43,6 +44,29 @@ slower: set `TOURWRIGHT_PRESET=veryfast`, or expose the host CPU to the VM (`-cp
 ```bash
 tourwright serve --worker                      # localhost only, no token needed
 ```
+
+**One machine, several people**
+
+Two people (or ten) can render different videos on the same server at the same time: each render gets its own
+virtual display, its own work folder and its own browser profile. What they share is the CPU, and a browser
+walkthrough is filmed in real time, so a machine running too many at once films videos that stutter (the review
+says so: `stutter`). Give the machine a number of browsers at once, and everyone else waits for a free one:
+
+```bash
+# /etc/environment (or each person's tourwright config set slots auto)
+TOURWRIGHT_BROWSER_SLOTS=auto       # one browser per two cores; or a number
+```
+
+With slots and no `TOURWRIGHT_BROWSER_LOCK`, every user of the machine shares `/tmp/tourwright-browsers.lock`
+(on Linux a `flock`, which other users can take too). ffmpeg's threads are shared out between the slots. Each
+person keeps their own voices and cache in their home; to make each sentence once for everyone, point
+`TOURWRIGHT_CACHE_DIR` at a folder of a group they all belong to (`chmod 2775`, `umask 002`). Videos never overwrite
+each other: each one goes to `videos/<name>/`, and in an `--out` folder they share each keeps its own subtitles
+(`captions-<name>.srt`). Two people rendering the same script into the same folder still write the same file:
+give each their own `--out`.
+
+For a team, one `tourwright serve --worker` with a token per person is simpler: each token sees only its own
+jobs, and `TOURWRIGHT_CONCURRENCY` sets how many render at once.
 
 **One server, Docker**
 

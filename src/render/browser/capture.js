@@ -68,11 +68,20 @@ export const recordScreen = ({ display, width, height, offsetY, fps, file }, con
       stderr = (stderr + chunk).slice(-2000)
       if (!ready && /Press \[q\]|frame=/.test(String(chunk))) {
         ready = true
-        resolve({ startedAt: Date.now(), stop: () => stopFfmpeg(p), kill: () => p.kill('SIGKILL') })
+        // stop: how many frames it wrote, and how many it had to repeat (dup) or leave out (drop) because the
+        // machine could not keep up: a busy machine films a video that stutters
+        resolve({ startedAt: Date.now(), stop: () => stopFfmpeg(p).then(() => frameStats(stderr)), kill: () => p.kill('SIGKILL') })
       }
     })
     p.on('exit', code => !ready && reject(new Error(`ffmpeg could not record the screen (${code}): ${stderr.trim()}`)))
   })
+
+/** ffmpeg's last progress line: frames written, repeated and left out @param {string} stderr */
+export const frameStats = stderr => {
+  const last = stderr.split(/[\r\n]/).filter(l => /frame=\s*\d+/.test(l)).pop() ?? ''
+  const read = key => Number(new RegExp(`${key}=\\s*(\\d+)`).exec(last)?.[1] ?? 0)
+  return { frames: read('frame'), dup: read('dup'), drop: read('drop') }
+}
 
 const stopFfmpeg = proc =>
   new Promise(resolve => {
@@ -105,9 +114,16 @@ export const frameWriter = ({ fps, write }) => {
   /** @type {Buffer | null} */
   let shown = null
   let written = 0
+  // Frames that came after their moment was already written: shown late, the video jumps there
+  let late = 0
   return {
     /** @param {number} at @param {Buffer} data */
-    add: (at, data) => { pending.push({ at, data }) },
+    add: (at, data) => {
+      if (written && at < (written - 1) / fps) late++
+      pending.push({ at, data })
+    },
+    /** What was written, and how many frames came too late for their place */
+    stats: () => ({ frames: written, dup: 0, drop: late }),
     // Every frame received before the recording clock starts belongs to the first tick
     rewind: () => { for (const f of pending) f.at = -1 },
     /** @param {number} until last second, since the start, that is ready to be written */
@@ -175,6 +191,7 @@ export const recordScreencast = async ({ page, context, width, height, fps, file
         ff.on('exit', code => (code === 0 ? resolve(undefined) : reject(new Error(`ffmpeg screencast failed (${code}): ${stderr.trim()}`))))
         ff.stdin.end()
       })
+      return writer.stats()
     },
     kill: () => {
       clearInterval(tick)

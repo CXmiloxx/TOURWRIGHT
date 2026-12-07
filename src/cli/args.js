@@ -55,6 +55,7 @@ export const OPTIONS = /** @type {const} */ ({
   samples: { type: 'boolean' },
   text: { type: 'string' },
   lock: { type: 'string' },
+  slots: { type: 'string' },
   step: { type: 'string' },
   language: { type: 'string' },
   to: { type: 'string' },

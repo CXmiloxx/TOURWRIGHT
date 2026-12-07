@@ -10,6 +10,8 @@ import { sleep, UserError } from '#core/util.js'
 import { DOCUMENTS, EXPORTS, MEDIA } from '#script/schema.js'
 import { renderBrowser } from './walkthrough/index.js'
 import { renderSlides } from './slides.js'
+import { captionsBase } from '#video/compose.js'
+import { requireEncoders } from '#video/ffmpeg.js'
 import { printGuide } from './guide/pdf.js'
 
 let prioritySet = false
@@ -117,6 +119,7 @@ export const render = async (loaded, opts = {}, config = loadConfig()) => {
   const asGuide = { guide: opts.guide === 'collect' ? 'collect' : true, dryRun: true, docx: documents.includes('docx'), interactive: documents.includes('interactive') }
   const guideOnly = documents.length > 0 && !media.length
   if (guideOnly) opts = { ...opts, ...asGuide }
+  if (media.length) requireEncoders(config, media.includes('audio') ? ['libx264', 'libmp3lame'] : ['libx264'])
   mkdirSync(dirname(out), { recursive: true })
   const base = config.tmpDir ?? tmpdir()
   mkdirSync(base, { recursive: true })
@@ -127,9 +130,10 @@ export const render = async (loaded, opts = {}, config = loadConfig()) => {
   const stop = new AbortController()
   try {
     const timeout = (opts.timeout ?? config.queue.jobTimeout) * 1000
-    // The subtitle files are not named after the video: players load a .srt with the video's name by themselves
-    // and draw it over the captions already on the video
-    const sidecar = join(dirname(out), steps ? `captions-step${steps[0]}${steps[1] !== steps[0] ? `-${steps[1]}` : ''}` : 'captions')
+    // The subtitle files are not named after the video (see captionsBase); in an --out folder several videos
+    // share, each has its own
+    const shared = Boolean(opts.out) && !resolve(opts.out).endsWith('.mp4')
+    const sidecar = steps && !shared ? join(dirname(out), `captions-step${steps[0]}${steps[1] !== steps[0] ? `-${steps[1]}` : ''}`) : captionsBase(out, shared)
     const options = { ...opts, out, sidecar, workDir, failureDir: opts.failureDir ?? dirname(out), signal: stop.signal }
     // The guide as a PDF, printed once the other browsers are closed (one browser at a time with --lock), inside
     // the time limit like the rest: a page that never finishes printing stops with the job

@@ -95,16 +95,19 @@ export const openStudio = async ({ plan, script, loaded, opts, config, network, 
       recorder = await recordScreencast({ page, context, width, height, fps, file: rawFile }, config)
     }
 
-    return {
+    const studio = {
       browser,
       context,
       page,
+      /** @type {{ frames: number, dup: number, drop: number } | undefined} what ffmpeg says of the screen it filmed */
+      recording: undefined,
       startedAt: recorder?.startedAt ?? Date.now(),
       close,
       /** Stops the recording, keeps the newest session and closes the page; the raw video file */
       stop: async () => {
         if (recorder) {
-          await recorder.stop()
+          const stats = await recorder.stop()
+          if (stats) studio.recording = stats
           recorder = null
         }
         closeStreams()
@@ -115,6 +118,7 @@ export const openStudio = async ({ plan, script, loaded, opts, config, network, 
         return mode === 'playwright' ? await video.path() : rawFile
       },
     }
+    return studio
   } catch (error) {
     await close()
     throw error

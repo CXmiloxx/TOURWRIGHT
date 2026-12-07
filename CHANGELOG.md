@@ -25,6 +25,13 @@ personal data and forbidden words, and a tour people click through.
   and ID numbers when asked), shortened, never whole; forbidden words on the page, in captions or the narration.
 - `export: interactive`: the guide as a tour to click through in one `.html` file: guided and practice modes,
   chapters, search, progress kept, and a `postMessage` to the page that embeds it.
+- Several people on one server: `--slots <n|auto>` (`TOURWRIGHT_BROWSER_SLOTS`) lets that many browsers film at
+  once on the machine and makes the rest wait for a free slot; with no `--lock` every user shares
+  `/tmp/tourwright-browsers.lock`. ffmpeg's threads are shared out between the slots. `docs/DEPLOYMENT.md` has the
+  recipe.
+- The review reports `stutter`: over 1 % of the frames repeated, lost or late because the machine was busy.
+- An ffmpeg that cannot make an .mp4 (no libx264, like the one Playwright downloads, which only writes WebM) is
+  refused before the browser opens, with the fix; `tourwright doctor` says so too.
 
 ### Changed
 
@@ -41,6 +48,8 @@ personal data and forbidden words, and a tour people click through.
 - Spanish narration: "QR" was heard "se u erre" with Edge's voices (Gonzalo, Salomé), which read the spelled
   letter "cu" as C and U; Q is now written "qu" ("QR" → "qu erre", "SQL" → "ese qu ele"), said right by Edge and
   Piper (checked by the sounds the voice makes, not by a transcript, which writes "QR" either way).
+- Two videos rendered at once into the same `--out` folder wrote the same `captions.srt` and `.vtt`: there each
+  video now gets `captions-<name>.srt` (its own folder, `videos/<name>/`, keeps `captions.srt`).
 
 ## [2.7.1]
 

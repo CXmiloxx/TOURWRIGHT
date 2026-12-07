@@ -773,7 +773,8 @@ videos/
     consultar.yaml        the script (the draft from explore goes wherever you say)
     consultar.mp4         the narrated video
     captions.srt  .vtt    subtitles for YouTube or a translation (the video already shows them; named
-                          apart so players do not draw them a second time)
+                          apart so players do not draw them a second time). In an --out folder several
+                          videos share: captions-<name>.srt, so each video keeps its own
     consultar.jpg         poster
     consultar.json        manifest: duration, chapters, captions, files
     explore/              screenshots from tourwright explore
@@ -1072,6 +1073,7 @@ printed with its step and saved under `review` in the video's `.json` manifest; 
 | `clipping` | A true peak over -1 dBFS, with its second | A loud sound file, or `audio.effects` lower |
 | `privacy` | A filled date field seen in the video, or personal data on screen that is not masked: email addresses (always), and phone and ID numbers when `review.personal` asks. The value is shown shortened (`an…om`), never whole | `mask: [email]` (or the kind named), or `blur` it |
 | `forbidden` | A word of `review.forbid` on the page, in a caption or in the narration (an old product name, a competitor) | The script's text, or the app's |
+| `stutter` | The machine could not keep up while filming: over 1 % of the frames were repeated, lost or came too late, so the video stutters | Fewer renders at once (`--slots`), or a machine with more cores |
 | `ambiguous` | A target whose words match several elements; the first one was used | `exact: true`, `nth` or `css` |
 
 What the review looks for besides, per script:

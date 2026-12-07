@@ -15,7 +15,7 @@ import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFile
 import { tmpdir } from 'node:os'
 import { basename, dirname, extname, isAbsolute, join, relative, resolve } from 'node:path'
 import { z } from 'zod'
-import { compose } from './compose.js'
+import { captionsBase, compose } from './compose.js'
 import { qualityOf } from './quality.js'
 import { loadConfig } from '#core/config.js'
 import { reportFindings, reviewAudio, reviewVideo } from './review.js'
@@ -212,7 +212,7 @@ export const recompose = async (path, opts = {}, config = loadConfig()) => {
       music: t.music ? { ...t.music, file: inFolder(t.music.file) } : null,
       polish: opts.polish ?? t.polish ?? undefined,
       out,
-      sidecar: join(dirname(out), 'captions'),
+      sidecar: captionsBase(out, Boolean(opts.out) && !opts.out.endsWith('.mp4')),
       title: t.title,
       language: t.language ?? undefined,
       quality: qualityOf(opts.quality ?? t.quality ?? config.render.quality),

@@ -12,6 +12,15 @@ import { ffmpeg } from './ffmpeg.js'
 import { levelClip, peakLimiter } from './loudness.js'
 
 /**
+ * The subtitles' path without .srt or .vtt. Never named after the video: players load a subtitle file whose name
+ * starts with the video's by themselves, and draw it over the captions already on the video. In its own folder
+ * (videos/<name>/) it is `captions`; in a folder several videos share (an --out folder), `captions-<name>`, so
+ * two videos made at once into it never write over each other's.
+ * @param {string} out the video's path without .mp4 @param {boolean} shared
+ */
+export const captionsBase = (out, shared) => join(dirname(out), shared ? `captions-${basename(out)}` : 'captions')
+
+/**
  * Clicks and typing that fall inside a cut are dropped: off camera nothing was seen, and they would all land on
  * the cut at once. A sound the script asked for is kept (it plays where the video goes on).
  */

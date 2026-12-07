@@ -5,7 +5,7 @@ import { LOUDNESS } from '#voice/index.js'
 import { log, run } from '#core/util.js'
 
 /**
- * @typedef {{ kind: 'page-error' | 'http' | 'no-effect' | 'blank' | 'silence' | 'caption' | 'layout' | 'loudness' | 'clipping' | 'privacy' | 'forbidden' | 'ambiguous' | 'skipped', message: string, step?: number, at?: number }} Finding
+ * @typedef {{ kind: 'page-error' | 'http' | 'no-effect' | 'blank' | 'silence' | 'caption' | 'layout' | 'loudness' | 'clipping' | 'privacy' | 'forbidden' | 'stutter' | 'ambiguous' | 'skipped', message: string, step?: number, at?: number }} Finding
  */
 
 
