@@ -104,9 +104,12 @@ export const maskInPage = rules => {
   }
 
   const masked = new WeakMap()
+  // What Tourwright draws itself (titles, scenes, callouts) is the script's own text, never the app's data: a
+  // counter's 4.200.000 must not become an invented ID number
+  const ours = el => Boolean(el?.closest('[id^="tw-"]'))
   const maskNode = node => {
     if (node.nodeType === Node.TEXT_NODE) {
-      if (!node.nodeValue?.trim() || masked.get(node) === node.nodeValue) return
+      if (!node.nodeValue?.trim() || masked.get(node) === node.nodeValue || ours(node.parentElement)) return
       const next = apply(node.nodeValue)
       masked.set(node, next)
       if (next !== node.nodeValue) node.nodeValue = next
@@ -114,7 +117,7 @@ export const maskInPage = rules => {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return
     const el = /** @type {Element} */ (node)
-    if (['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName)) return
+    if (['SCRIPT', 'STYLE', 'NOSCRIPT'].includes(el.tagName) || ours(el)) return
     // Only a field nobody can edit (read-only or disabled) has its value replaced: an editable field keeps its
     // real value, or a form sent later would carry the invented one (a login that fails, a record saved with
     // fake data). Blur those instead.

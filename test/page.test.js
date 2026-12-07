@@ -68,6 +68,10 @@ test('mask changes what is seen, steps still find the real text, dates are maske
   assert.equal(await page.locator('#d').inputValue(), '1990-01-02')
   assert.match(await page.locator('#d').getAttribute('class') ?? '', /tw-blur/)
   assert.equal(await page.locator('#e').getAttribute('class'), null)
+  // What Tourwright draws (a scene's counter) is the script's own text: never masked, also when added later
+  await page.evaluate(() => document.body.insertAdjacentHTML('beforeend', '<div id="tw-title"><b id="n">4.200.000 COP</b></div>'))
+  await page.waitForTimeout(100)
+  assert.equal(await page.locator('#n').textContent(), '4.200.000 COP')
   await page.context().close()
 })
 
