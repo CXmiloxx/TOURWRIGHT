@@ -10,6 +10,8 @@ All notable changes to this project are documented here. The format follows
 
 - `tourwright install`: ffmpeg's series moved (BtbN dropped 9.0); the download now uses 9.1, and when a series
   is gone it takes the newest one of the same major version the release still has.
+- `mask` no longer touches what Tourwright draws itself (titles, scenes, callouts, captions): with `mask: [id]`
+  a counter's 4.200.000 became an invented ID number.
 - Spanish narration: "QR" was heard "se u erre" with Edge's voices (Gonzalo, Salomé), which read the spelled
   letter "cu" as C and U; Q is now written "qu" ("QR" → "qu erre", "SQL" → "ese qu ele"), said right by Edge and
   Piper (checked by the sounds the voice makes, not by a transcript, which writes "QR" either way).
