@@ -35,6 +35,8 @@ Usage:
       --json                                  print the manifest as JSON on stdout
       --lock <file>                           one browser at a time on this machine: wait for this lock file
                                               (on Linux the same lock as flock <file>; also TOURWRIGHT_BROWSER_LOCK)
+      --slots <n|auto>                        with --lock: this many browsers at once (default 1; auto: one per
+                                              two cores); everyone else waits for a free one (TOURWRIGHT_BROWSER_SLOTS)
   tourwright explore <url|script> [options]   the sections of a site and the targets to write a script
       --draft <file.yaml>                     write a first script that goes through every section
       --pages /a,/b                           these pages instead of the site's navigation

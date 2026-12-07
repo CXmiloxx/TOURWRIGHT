@@ -145,6 +145,9 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     await stage.lookForPrivate()
     const end = clock.now()
     const source = await studio.stop()
+    if (studio.recording) log.debug(`recording: ${studio.recording.frames} frames, ${studio.recording.dup} repeated, ${studio.recording.drop} lost`)
+    const stutter = stutterOf(studio.recording, plan.fps)
+    if (stutter) watcher.add(stutter)
 
     if (dryRun) {
       reportFindings(watcher.findings)
@@ -165,6 +168,19 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     await studio?.close()
     if (!safe) await cleanUp(script.after, { ...fixtures, vars: { ...fixtures.vars, ...v.vars } })
   }
+}
+
+/**
+ * A recording the machine could not keep up with: ffmpeg repeated (or left out) frames, and the video stutters.
+ * Under 1 % (or a second's worth) nobody sees it. More, and too many things ran at once.
+ * @param {{ frames: number, dup: number, drop: number } | undefined} stats @param {number} fps
+ */
+export const stutterOf = (stats, fps) => {
+  if (!stats?.frames) return null
+  const lost = stats.dup + stats.drop
+  if (lost <= fps || lost / stats.frames < 0.01) return null
+  return { kind: /** @type {const} */ ('stutter'), message: `the recording stutters: ${lost} of ${stats.frames} frames (${(100 * lost / stats.frames).toFixed(1)} %) were repeated, lost or came too late because the machine was busy. ` +
+    'Render fewer videos at once (--slots, TOURWRIGHT_BROWSER_SLOTS) or on a machine with more cores' }
 }
 
 export const sessionNamespaceFor = token => (token ? `api-${hash(token, 12)}` : 'local')

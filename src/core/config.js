@@ -1,7 +1,7 @@
 // Configuration: built-in defaults < tourwright.config.json (or TOURWRIGHT_CONFIG) < environment < CLI flags.
 // Every path and binary is discovered or configurable: nothing is tied to one machine.
 import { existsSync, readFileSync } from 'node:fs'
-import { cpus, homedir } from 'node:os'
+import { cpus, homedir, tmpdir } from 'node:os'
 import { delimiter, dirname, join, resolve } from 'node:path'
 import { elsewhere } from './locate.js'
 import { findBinary, isWindows, UserError } from './util.js'
@@ -72,6 +72,15 @@ const fpsOf = value => {
 
 const bool = (value, fallback) => (value === undefined ? fallback : ['1', 'true', 'yes', 'on'].includes(String(value).toLowerCase()))
 const num = (value, fallback) => (value === undefined || value === '' ? fallback : Number(value))
+// Browsers rendering at once on this machine (the lock's slots): a number, or auto (one per two cores: a
+// browser and the ffmpeg that films it in real time need about that much to never drop a frame)
+export const slotsOf = (value, cores = cpus().length) => {
+  if (value === undefined || value === '') return 1
+  if (String(value).toLowerCase() === 'auto') return Math.max(1, Math.floor(cores / 2))
+  const n = Number(value)
+  if (!Number.isInteger(n) || n < 1 || n > 64) throw new UserError(`TOURWRIGHT_BROWSER_SLOTS must be a whole number from 1 to 64, or auto (got ${value})`)
+  return n
+}
 const PRESETS = ['ultrafast', 'superfast', 'veryfast', 'faster', 'fast', 'medium', 'slow', 'slower', 'veryslow']
 const preset = value => {
   if (value === undefined || value === '') return undefined
@@ -108,6 +117,8 @@ export const loadConfig = (overrides = {}) => {
   const file = readConfigFile()
   const home = overrides.home ?? file.home ?? defaultHome()
   const pocket = pocketPython(home, file)
+  const slotsAsked = env.TOURWRIGHT_BROWSER_SLOTS ?? file.browserSlots
+  const slots = slotsOf(slotsAsked)
   // In PATH first, then where pip, pipx, winget, scoop, Chocolatey or Homebrew put programs, then Tourwright's own
   const ffmpeg = findBinary(env.TOURWRIGHT_FFMPEG, file.ffmpeg, 'ffmpeg', elsewhere('ffmpeg'), join(home, 'bin', 'ffmpeg'))
   const config = {
@@ -131,10 +142,14 @@ export const loadConfig = (overrides = {}) => {
     chromium: env.TOURWRIGHT_CHROMIUM ?? file.chromium,
     systemBrowser: bool(env.TOURWRIGHT_SYSTEM_BROWSER ?? file.systemBrowser, true),
     browsersPath,
-    // One browser at a time on this machine: a file every Tourwright (and, on Linux, any `flock` user) waits on
-    browserLock: env.TOURWRIGHT_BROWSER_LOCK ?? file.browserLock,
-    // Threads per ffmpeg process and CPU priority: a shared server stays responsive.
-    threads: num(env.TOURWRIGHT_FFMPEG_THREADS ?? file.threads, Math.max(1, Math.min(4, cpus().length))),
+    // A lock file every Tourwright on this machine (and, on Linux, any `flock` user) waits on, with `browserSlots`
+    // browsers at once (default 1): several people on one server take turns instead of all filming at once
+    // Slots asked for without a lock file: one every user of the machine shares (flock opens it read-only)
+    browserLock: env.TOURWRIGHT_BROWSER_LOCK ?? file.browserLock ?? (slotsAsked ? join(tmpdir(), 'tourwright-browsers.lock') : undefined),
+    browserSlots: slots,
+    // Threads per ffmpeg process and CPU priority: a shared server stays responsive. With several slots the cores
+    // are shared out between the renders that run at once.
+    threads: num(env.TOURWRIGHT_FFMPEG_THREADS ?? file.threads, Math.max(1, Math.min(4, Math.floor(cpus().length / slots)))),
     nice: num(env.TOURWRIGHT_NICE ?? file.nice, 10),
     // x264 preset of the final video (default: medium). Faster on weak or virtual CPUs, at a larger file.
     preset: preset(env.TOURWRIGHT_PRESET ?? file.preset),

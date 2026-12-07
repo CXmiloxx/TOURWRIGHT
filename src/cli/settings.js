@@ -42,7 +42,8 @@ export const SETTINGS = {
   ai: { path: ['ai', 'provider'], env: 'TOURWRIGHT_AI_PROVIDER', parse: oneOf(['anthropic', 'openai', 'ollama']), about: 'the AI that writes narration (tourwright narrate): anthropic, openai, ollama' },
   aiModel: { path: ['ai', 'model'], env: 'TOURWRIGHT_AI_MODEL', parse: text, about: 'its model (default: claude-opus-5-5, gpt-4o-mini, gemma3)' },
   aiUrl: { path: ['ai', 'url'], env: 'TOURWRIGHT_AI_URL', parse: text, about: 'its server, for an OpenAI-compatible one or a remote Ollama' },
-  lock: { path: ['browserLock'], env: 'TOURWRIGHT_BROWSER_LOCK', parse: text, about: 'one browser at a time: a lock file' },
+  lock: { path: ['browserLock'], env: 'TOURWRIGHT_BROWSER_LOCK', parse: text, about: 'browsers take turns on this machine: a lock file' },
+  slots: { path: ['browserSlots'], env: 'TOURWRIGHT_BROWSER_SLOTS', parse: text, about: 'browsers at once with the lock: a number, or auto (one per two cores)' },
 }
 
 const known = key => {
@@ -95,7 +96,7 @@ export const listSettings = (config = loadConfig()) => {
   const effective = {
     quality: config.render.quality, fps: config.render.fps, capture: config.render.capture, voice: config.tts.defaultVoice,
     pause: config.tts.pause, polish: config.tts.polish, preset: config.preset, threads: config.threads,
-    chromium: config.chromium, systemBrowser: config.systemBrowser, lock: config.browserLock,
+    chromium: config.chromium, systemBrowser: config.systemBrowser, lock: config.browserLock, slots: config.browserSlots,
     ai: config.ai?.provider, aiModel: config.ai?.model, aiUrl: config.ai?.url,
   }
   return Object.entries(SETTINGS).map(([key, s]) => {

@@ -146,7 +146,7 @@ export const launchChromium = async (config, options) => {
   if (found.source === 'missing') {
     throw new UserError('no browser to record with: run `tourwright install`, install Chrome or Edge, or set TOURWRIGHT_CHROMIUM')
   }
-  const release = config.browserLock ? await acquireLock(config.browserLock) : () => {}
+  const release = config.browserLock ? await acquireLock(config.browserLock, config.browserSlots) : () => {}
   let lastError
   for (let attempt = 1; attempt <= LAUNCH_ATTEMPTS; attempt++) {
     try {

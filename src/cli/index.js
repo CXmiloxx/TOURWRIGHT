@@ -28,6 +28,7 @@ export const main = async argv => {
   if (!run) throw new UserError(`unknown command "${command}" — tourwright help`)
   // Before the config is read: renders started by a worker inherit it
   if (values.lock) process.env.TOURWRIGHT_BROWSER_LOCK = resolve(String(values.lock))
+  if (values.slots) process.env.TOURWRIGHT_BROWSER_SLOTS = String(values.slots)
   const config = loadConfig()
   await loadPlugins(config)
   await run({ values, positionals, config, vars: varsFrom(/** @type {string[] | undefined} */ (values.var)) })
