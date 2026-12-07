@@ -249,7 +249,7 @@
           "additionalProperties": {}
         },
         "export": {
-          "description": "What to deliver (default [video]): video = the narrated .mp4, audio = only the sound (.mp3), silent = the video without sound, guide = a step-by-step guide (HTML and Markdown), pdf and docx = that guide as a PDF or a Word file. Only what is asked for is made, one after another",
+          "description": "What to deliver (default [video]): video = the narrated .mp4, audio = only the sound (.mp3), silent = the video without sound, guide = a step-by-step guide (HTML and Markdown), pdf and docx = that guide as a PDF or a Word file, interactive = a tour to click through (one .html: guided and practice modes, chapters, search). Only what is asked for is made, one after another",
           "minItems": 1,
           "type": "array",
           "items": {
@@ -260,7 +260,8 @@
               "silent",
               "guide",
               "pdf",
-              "docx"
+              "docx",
+              "interactive"
             ]
           }
         },
@@ -372,6 +373,177 @@
                     "additionalProperties": false
                   }
                 ]
+              },
+              "scene": {
+                "description": "An animated scene instead of a title, image or html: { kind: flow | steps | counter | compare | stats, … }",
+                "type": "object",
+                "properties": {
+                  "kind": {
+                    "type": "string",
+                    "enum": [
+                      "flow",
+                      "steps",
+                      "counter",
+                      "compare",
+                      "stats"
+                    ],
+                    "description": "flow (boxes joined by arrows), steps (a line of steps), counter (a number counting up), compare (before and after), stats (figures)"
+                  },
+                  "title": {
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "subtitle": {
+                    "type": "string",
+                    "maxLength": 200
+                  },
+                  "nodes": {
+                    "description": "flow: the boxes, in order",
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "highlight": {
+                    "description": "flow: the boxes to light up; the others stay dim",
+                    "maxItems": 8,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "items": {
+                    "description": "steps: the steps, in order",
+                    "maxItems": 12,
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 80
+                    }
+                  },
+                  "current": {
+                    "description": "steps: the step the viewer is at (the ones before are done)",
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 12
+                  },
+                  "from": {
+                    "description": "counter: where it starts (default 0)",
+                    "type": "number"
+                  },
+                  "to": {
+                    "description": "counter: where it ends",
+                    "type": "number"
+                  },
+                  "format": {
+                    "description": "counter: how the number is written (in the script language)",
+                    "type": "string",
+                    "enum": [
+                      "number",
+                      "currency",
+                      "percent"
+                    ]
+                  },
+                  "currency": {
+                    "description": "counter: the currency of format currency, like USD, EUR, COP",
+                    "type": "string",
+                    "pattern": "^[A-Z]{3}$"
+                  },
+                  "label": {
+                    "description": "counter: the text under the number",
+                    "type": "string",
+                    "maxLength": 120
+                  },
+                  "before": {
+                    "description": "compare: the left side",
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "items": {
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        }
+                      }
+                    },
+                    "required": [
+                      "items"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "after": {
+                    "description": "compare: the right side",
+                    "type": "object",
+                    "properties": {
+                      "title": {
+                        "type": "string",
+                        "maxLength": 80
+                      },
+                      "items": {
+                        "minItems": 1,
+                        "maxItems": 8,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 160
+                        }
+                      }
+                    },
+                    "required": [
+                      "items"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "stats": {
+                    "description": "stats: the figures, like { value: \"3 min\", label: \"to sign up\" }",
+                    "maxItems": 6,
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "value": {
+                          "anyOf": [
+                            {
+                              "type": "string",
+                              "maxLength": 30
+                            },
+                            {
+                              "type": "number"
+                            }
+                          ]
+                        },
+                        "label": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 80
+                        }
+                      },
+                      "required": [
+                        "value",
+                        "label"
+                      ],
+                      "additionalProperties": false
+                    }
+                  }
+                },
+                "required": [
+                  "kind"
+                ],
+                "additionalProperties": false
               },
               "voice": {
                 "description": "Voice for this line: a name from `voices`, an alias or engine:id",
@@ -658,7 +830,7 @@
           "additionalProperties": {}
         },
         "export": {
-          "description": "What to deliver (default [video]): video = the narrated .mp4, audio = only the sound (.mp3), silent = the video without sound, guide = a step-by-step guide (HTML and Markdown), pdf and docx = that guide as a PDF or a Word file. Only what is asked for is made, one after another",
+          "description": "What to deliver (default [video]): video = the narrated .mp4, audio = only the sound (.mp3), silent = the video without sound, guide = a step-by-step guide (HTML and Markdown), pdf and docx = that guide as a PDF or a Word file, interactive = a tour to click through (one .html: guided and practice modes, chapters, search). Only what is asked for is made, one after another",
           "minItems": 1,
           "type": "array",
           "items": {
@@ -669,7 +841,8 @@
               "silent",
               "guide",
               "pdf",
-              "docx"
+              "docx",
+              "interactive"
             ]
           }
         },
@@ -951,6 +1124,340 @@
           },
           "additionalProperties": false,
           "description": "How the documents look: the guide (HTML, Markdown), the PDF and the Word file. Their colors, font and logo come from `theme`"
+        },
+        "before": {
+          "description": "Off camera, before the browser opens: HTTP calls or modules that prepare the data the video needs (a fresh order, a reset). What they return becomes {{variables}}",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "http": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "GET",
+                          "POST",
+                          "PUT",
+                          "PATCH",
+                          "DELETE"
+                        ]
+                      },
+                      "headers": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "body": {
+                        "description": "Sent as JSON (a string is sent as it is)"
+                      },
+                      "as": {
+                        "description": "The whole JSON answer goes into this variable",
+                        "type": "string",
+                        "maxLength": 60,
+                        "pattern": "^\\w+$"
+                      },
+                      "pick": {
+                        "description": "Variables from parts of the answer: { requestId: data.id }",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "maxLength": 60,
+                          "pattern": "^\\w+$"
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "pattern": "^[\\w.]+$"
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 600000
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "http"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "module": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A .js or .mjs file next to the script; its default export gets { vars } and may return an object of variables"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "module"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "after": {
+          "description": "Off camera, always at the end (even when the render fails): put the data back the way it was, so the video can be made again",
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "http": {
+                    "type": "object",
+                    "properties": {
+                      "url": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "method": {
+                        "type": "string",
+                        "enum": [
+                          "GET",
+                          "POST",
+                          "PUT",
+                          "PATCH",
+                          "DELETE"
+                        ]
+                      },
+                      "headers": {
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string"
+                        },
+                        "additionalProperties": {
+                          "type": "string"
+                        }
+                      },
+                      "body": {
+                        "description": "Sent as JSON (a string is sent as it is)"
+                      },
+                      "as": {
+                        "description": "The whole JSON answer goes into this variable",
+                        "type": "string",
+                        "maxLength": 60,
+                        "pattern": "^\\w+$"
+                      },
+                      "pick": {
+                        "description": "Variables from parts of the answer: { requestId: data.id }",
+                        "type": "object",
+                        "propertyNames": {
+                          "type": "string",
+                          "maxLength": 60,
+                          "pattern": "^\\w+$"
+                        },
+                        "additionalProperties": {
+                          "type": "string",
+                          "pattern": "^[\\w.]+$"
+                        }
+                      },
+                      "timeout": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "maximum": 600000
+                      }
+                    },
+                    "required": [
+                      "url"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "http"
+                ],
+                "additionalProperties": false
+              },
+              {
+                "type": "object",
+                "properties": {
+                  "module": {
+                    "type": "object",
+                    "properties": {
+                      "file": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "A .js or .mjs file next to the script; its default export gets { vars } and may return an object of variables"
+                      }
+                    },
+                    "required": [
+                      "file"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "required": [
+                  "module"
+                ],
+                "additionalProperties": false
+              }
+            ]
+          }
+        },
+        "mocks": {
+          "description": "Services the page calls, answered by the script: { url: \"**/api/status*\", json: { state: done } }, or a `sequence` that changes over time",
+          "maxItems": 100,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "url": {
+                "type": "string",
+                "minLength": 1,
+                "description": "The address it answers: a glob like **/api/status* or a full URL"
+              },
+              "method": {
+                "type": "string",
+                "enum": [
+                  "GET",
+                  "POST",
+                  "PUT",
+                  "PATCH",
+                  "DELETE"
+                ]
+              },
+              "status": {
+                "type": "integer",
+                "minimum": 100,
+                "maximum": 599
+              },
+              "json": {},
+              "body": {
+                "type": "string",
+                "maxLength": 1000000
+              },
+              "contentType": {
+                "type": "string",
+                "maxLength": 200
+              },
+              "headers": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {
+                  "type": "string"
+                }
+              },
+              "delay": {
+                "description": "Wait this long before answering",
+                "type": "integer",
+                "minimum": 0,
+                "maximum": 600000
+              },
+              "sequence": {
+                "description": "Answers that change: each call gets the next one (the last one repeats), or the one whose `after` has passed",
+                "minItems": 1,
+                "maxItems": 50,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "after": {
+                      "description": "From this long after the first call",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 600000
+                    },
+                    "status": {
+                      "type": "integer",
+                      "minimum": 100,
+                      "maximum": 599
+                    },
+                    "json": {},
+                    "body": {
+                      "type": "string",
+                      "maxLength": 1000000
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "maxLength": 200
+                    },
+                    "headers": {
+                      "type": "object",
+                      "propertyNames": {
+                        "type": "string"
+                      },
+                      "additionalProperties": {
+                        "type": "string"
+                      }
+                    },
+                    "delay": {
+                      "description": "Wait this long before answering",
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 600000
+                    }
+                  },
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "url"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "review": {
+          "type": "object",
+          "properties": {
+            "forbid": {
+              "description": "Words that must never be seen or heard (an old product name, a competitor): any one in a caption, the narration or the page is a finding",
+              "maxItems": 200,
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 200
+              }
+            },
+            "personal": {
+              "description": "Personal data to look for on screen and report when it is not masked (default [email]): email, phone, id",
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "email",
+                  "phone",
+                  "id"
+                ]
+              }
+            }
+          },
+          "additionalProperties": false,
+          "description": "What the review of the video looks for, beyond what it always checks"
         },
         "steps": {
           "minItems": 1,
@@ -2845,6 +3352,12 @@
                         "attached",
                         "detached"
                       ]
+                    },
+                    "note": {
+                      "description": "A badge shown after the cut, so the jump is explained: \"⏩ 2 minutes later\"",
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 60
                     }
                   },
                   "additionalProperties": false
@@ -2855,6 +3368,46 @@
           },
           "required": [
             "wait"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Steps shown sped up, with a ⏩ badge: a long form filled at 3× before the field that matters. Their sounds are left out; narration waits until after",
+          "properties": {
+            "fast": {
+              "type": "object",
+              "properties": {
+                "speed": {
+                  "type": "number",
+                  "minimum": 1.5,
+                  "maximum": 10
+                },
+                "badge": {
+                  "oneOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "const": false
+                    }
+                  ]
+                },
+                "steps": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/$defs/step"
+                  }
+                }
+              },
+              "required": [
+                "steps"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "fast"
           ],
           "additionalProperties": false
         },
@@ -3253,6 +3806,320 @@
           },
           "required": [
             "repeat"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "Read a value off the page (a link, a request number, an id) into a variable for later steps. Off camera, nothing is filmed",
+          "properties": {
+            "capture": {
+              "type": "object",
+              "properties": {
+                "as": {
+                  "type": "string",
+                  "maxLength": 60,
+                  "pattern": "^\\w+$",
+                  "description": "The variable it goes into: {{name}} in any later step"
+                },
+                "target": {
+                  "description": "The element to read: its text, or the value of a field",
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "css": {
+                          "type": "string"
+                        },
+                        "role": {
+                          "type": "string"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "text": {
+                          "type": "string"
+                        },
+                        "label": {
+                          "type": "string"
+                        },
+                        "placeholder": {
+                          "type": "string"
+                        },
+                        "testId": {
+                          "type": "string"
+                        },
+                        "exact": {
+                          "type": "boolean"
+                        },
+                        "nth": {
+                          "type": "integer",
+                          "minimum": -9007199254740991,
+                          "maximum": 9007199254740991
+                        }
+                      },
+                      "additionalProperties": false
+                    }
+                  ]
+                },
+                "attribute": {
+                  "description": "Read this attribute instead of the text (href, src, data-id…)",
+                  "type": "string",
+                  "maxLength": 60,
+                  "pattern": "^[\\w:-]+$"
+                },
+                "url": {
+                  "description": "Read the address of the page instead of an element",
+                  "type": "boolean"
+                },
+                "pattern": {
+                  "description": "Keep only what this regular expression matches (its first group, when it has one)",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 500
+                }
+              },
+              "required": [
+                "as"
+              ],
+              "additionalProperties": false,
+              "description": "Read a value off the page (a link, a request number, an id) into a variable for later steps. Off camera, nothing is filmed"
+            }
+          },
+          "required": [
+            "capture"
+          ],
+          "additionalProperties": false
+        },
+        {
+          "type": "object",
+          "description": "An animated explainer on the whole screen: a flow of boxes, a line of steps, a number counting up, a before and after, or figures. Drawn in the theme colors",
+          "properties": {
+            "scene": {
+              "type": "object",
+              "properties": {
+                "kind": {
+                  "type": "string",
+                  "enum": [
+                    "flow",
+                    "steps",
+                    "counter",
+                    "compare",
+                    "stats"
+                  ],
+                  "description": "flow (boxes joined by arrows), steps (a line of steps), counter (a number counting up), compare (before and after), stats (figures)"
+                },
+                "title": {
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "subtitle": {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                "nodes": {
+                  "description": "flow: the boxes, in order",
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "highlight": {
+                  "description": "flow: the boxes to light up; the others stay dim",
+                  "maxItems": 8,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "items": {
+                  "description": "steps: the steps, in order",
+                  "maxItems": 12,
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 80
+                  }
+                },
+                "current": {
+                  "description": "steps: the step the viewer is at (the ones before are done)",
+                  "type": "integer",
+                  "minimum": 1,
+                  "maximum": 12
+                },
+                "from": {
+                  "description": "counter: where it starts (default 0)",
+                  "type": "number"
+                },
+                "to": {
+                  "description": "counter: where it ends",
+                  "type": "number"
+                },
+                "format": {
+                  "description": "counter: how the number is written (in the script language)",
+                  "type": "string",
+                  "enum": [
+                    "number",
+                    "currency",
+                    "percent"
+                  ]
+                },
+                "currency": {
+                  "description": "counter: the currency of format currency, like USD, EUR, COP",
+                  "type": "string",
+                  "pattern": "^[A-Z]{3}$"
+                },
+                "label": {
+                  "description": "counter: the text under the number",
+                  "type": "string",
+                  "maxLength": 120
+                },
+                "before": {
+                  "description": "compare: the left side",
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "items": {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                },
+                "after": {
+                  "description": "compare: the right side",
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string",
+                      "maxLength": 80
+                    },
+                    "items": {
+                      "minItems": 1,
+                      "maxItems": 8,
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 160
+                      }
+                    }
+                  },
+                  "required": [
+                    "items"
+                  ],
+                  "additionalProperties": false
+                },
+                "stats": {
+                  "description": "stats: the figures, like { value: \"3 min\", label: \"to sign up\" }",
+                  "maxItems": 6,
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "value": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "maxLength": 30
+                          },
+                          {
+                            "type": "number"
+                          }
+                        ]
+                      },
+                      "label": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 80
+                      }
+                    },
+                    "required": [
+                      "value",
+                      "label"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "say": {
+                  "description": "Narration while the scene is on screen",
+                  "type": "string"
+                },
+                "ms": {
+                  "description": "How long it stays after it is drawn and the narration ends (default 1200)",
+                  "type": "integer",
+                  "minimum": 0,
+                  "maximum": 600000
+                },
+                "background": {
+                  "description": "Behind the title: gradient (default), aurora (drifting lights), grid (a moving grid), page (the page itself, blurred)",
+                  "type": "string",
+                  "enum": [
+                    "gradient",
+                    "aurora",
+                    "grid",
+                    "page"
+                  ]
+                },
+                "voice": {
+                  "description": "Voice for this line: a name from `voices`, an alias or engine:id",
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 200
+                },
+                "rate": {
+                  "description": "Speed: -20% slower, +15% faster",
+                  "type": "string",
+                  "pattern": "^[+-]?\\d{1,3}(\\.\\d+)?%$"
+                },
+                "pitch": {
+                  "description": "Pitch: +2st (semitones), -5%, +10Hz",
+                  "type": "string",
+                  "pattern": "^[+-]?\\d{1,3}(\\.\\d+)?(%|st|Hz)$"
+                },
+                "volume": {
+                  "description": "Loudness: +3dB, -20%",
+                  "type": "string",
+                  "pattern": "^[+-]?\\d{1,3}(\\.\\d+)?(%|dB)$"
+                },
+                "style": {
+                  "description": "How to say it, for engines that take instructions (openai): \"cheerful and calm\"",
+                  "type": "string",
+                  "maxLength": 300,
+                  "pattern": "^[^&=?]*$"
+                }
+              },
+              "required": [
+                "kind"
+              ],
+              "additionalProperties": false,
+              "description": "An animated explainer on the whole screen: a flow of boxes, a line of steps, a number counting up, a before and after, or figures. Drawn in the theme colors"
+            }
+          },
+          "required": [
+            "scene"
           ],
           "additionalProperties": false
         },

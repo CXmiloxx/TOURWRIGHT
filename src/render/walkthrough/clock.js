@@ -65,6 +65,16 @@ export const createClock = (page, { dryRun, startedAt = Date.now() }) => {
     },
     /** A stretch cut from the video */
     cut: (from, to = now()) => cuts.push([from, to]),
+    /**
+     * A stretch shown `speed` times faster: of every `speed` frames one stays, the rest are cut. Its sound effects go
+     * (they would pile up). Everything else (captions, chapters, recompose) works on cuts as it always has.
+     */
+    speedUp: (from, to, speed, fps) => {
+      const frame = 1 / fps
+      const slice = speed / fps
+      for (let t = from; t + frame < to; t += slice) cuts.push([t + frame, Math.min(t + slice, to)])
+      for (let i = effects.length - 1; i >= 0; i--) if (effects[i].at >= from && effects[i].at <= to) effects.splice(i, 1)
+    },
     /** Slow preparation (a voice or a sound made for the first time) is cut from the video when it takes a while */
     offClock: async fn => {
       const from = now()

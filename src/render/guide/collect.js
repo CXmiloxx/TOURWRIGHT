@@ -4,16 +4,20 @@ import { guideEntry } from './write.js'
 import { resolveTarget } from '#render/steps/targets.js'
 
 // Tourwright's own layers (caption, cursor, title card, focus…) and the blinking text cursor stay out of the picture
-const CLEAN = '#tw-caption, #tw-cursor, #tw-ripple, #tw-title, .tw-frame, .tw-spot, .tw-callout, .tw-focus, .tw-ring, .tw-step { display: none !important } * { caret-color: transparent !important }'
+const CLEAN = '#tw-caption, #tw-badge, #tw-cursor, #tw-ripple, #tw-title, .tw-frame, .tw-spot, .tw-callout, .tw-focus, .tw-ring, .tw-step { display: none !important } * { caret-color: transparent !important }'
 
 /**
  * Hooks `v.onStep` and `v.document` so the guide is collected while the script runs (fast, like a dry run).
  * @param {import('playwright').Page} page @param {Record<string, any>} v @param {string | undefined} language
- * @param {{ marks?: boolean, phone?: boolean }} [options]  marks: the element of each step marked (default true)
+ * @param {{ marks?: boolean, phone?: boolean, plain?: boolean }} [options]  marks: the element of each step marked (default true);
+ *   plain: also a picture without the mark and the element's box, for the interactive tour
  * @returns {any[]} the entries, filled as the steps run
  */
-export const collectGuide = (page, v, language, { marks = true, phone = false } = {}) => {
+export const collectGuide = (page, v, language, { marks = true, phone = false, plain = false } = {}) => {
   const guide = []
+  // `plain` (the interactive tour): each step's picture also without the mark, with where its element is
+  /** @type {{ box: any, size: { width: number, height: number } | null, plain?: Buffer }} */
+  let last = { box: null, size: null }
   /**
    * The page now, without Tourwright's own layers. `mark`: a target to frame; `element`: only that element;
    * `fullPage`: all of it.
@@ -21,8 +25,22 @@ export const collectGuide = (page, v, language, { marks = true, phone = false } 
    */
   const capture = async ({ mark, element, fullPage = false }) => {
     const find = async t => (t === undefined ? null : await resolveTarget(page, t, 5000).catch(() => null))
-    const marked = marks ? await find(mark) : null
+    const marked = marks || plain ? await find(mark) : null
     const box = marked && (await marked.first().scrollIntoViewIfNeeded().then(() => marked.first().boundingBox()).catch(() => null))
+    last = { box, size: null }
+    const clean = async css => page.evaluate(css => {
+      const style = document.createElement('style')
+      style.id = 'tw-guide-style'
+      style.textContent = css
+      document.documentElement.append(style)
+    }, css).catch(() => {})
+    if (plain && mark !== undefined) {
+      await clean(CLEAN)
+      last.size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight })).catch(() => null)
+      last.plain = await page.screenshot({ type: 'jpeg', quality: 80 }).catch(() => undefined)
+      await page.evaluate(() => document.getElementById('tw-guide-style')?.remove()).catch(() => {})
+    }
+    if (!marks) return captureOnly(page, find, element, fullPage, clean)
     await page.evaluate(([box, css]) => {
       const style = document.createElement('style')
       style.id = 'tw-guide-style'
@@ -42,7 +60,15 @@ export const collectGuide = (page, v, language, { marks = true, phone = false } 
     }).catch(() => {})
     return image
   }
-  const shoot = target => capture({ mark: target })
+  const shoot = async target => {
+    const image = await capture({ mark: target })
+    return image
+  }
+  // What the interactive tour needs of the picture just taken
+  const placed = entry => {
+    if (!plain) return entry
+    return Object.assign(entry, { plain: last.plain ?? entry.image, box: last.box, size: last.size })
+  }
 
   v.onStep = async step => {
     const entry = guideEntry(step, language)
@@ -60,12 +86,17 @@ export const collectGuide = (page, v, language, { marks = true, phone = false } 
     if (entry.kind === 'look') {
       if (previous?.kind === 'text' && !previous.image) {
         previous.image = await shoot(entry.target)
+        placed(previous)
         return
       }
-      guide.push({ kind: 'text', text: entry.text, image: await shoot(entry.target) })
+      guide.push(placed({ kind: 'text', text: entry.text, image: await shoot(entry.target) }))
       return
     }
-    if (entry.kind === 'step') entry.image = await shoot(entry.target)
+    if (entry.kind === 'step') {
+      entry.image = await shoot(entry.target)
+      placed(entry)
+      entry.action = Object.keys(step)[0]
+    }
     guide.push(entry)
   }
 
@@ -94,4 +125,13 @@ export const collectGuide = (page, v, language, { marks = true, phone = false } 
     }
   }
   return guide
+}
+
+// A picture with no mark: the page (or one element of it) without Tourwright's layers
+const captureOnly = async (page, find, element, fullPage, clean) => {
+  await clean(CLEAN)
+  const only = await find(element)
+  const image = await (only ? only.first().screenshot({ type: 'jpeg', quality: 80 }) : page.screenshot({ type: 'jpeg', quality: 80, fullPage })).catch(() => undefined)
+  await page.evaluate(() => document.getElementById('tw-guide-style')?.remove()).catch(() => {})
+  return image
 }

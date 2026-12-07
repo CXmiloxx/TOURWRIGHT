@@ -44,6 +44,7 @@ export const outputBase = (out, name) => {
 //   guide   a step-by-step guide with a picture per step (.guide.html, one file, and .guide.md)
 //   pdf     that guide printed as a PDF, with the script's brand (.guide.pdf)
 //   docx    that guide as a Word file (.guide.docx)
+//   interactive  that guide as a tour to click through (.tour.html, one file)
 export { DOCUMENTS, EXPORTS, MEDIA }
 
 // The manifest lists every file the render delivered
@@ -113,7 +114,7 @@ export const render = async (loaded, opts = {}, config = loadConfig()) => {
   }
   if (documents.length && loaded.kind !== 'browser') throw new UserError('a guide, a PDF or a Word file is made from a browser walkthrough (slides are already a guide)')
   // The documents run the script like a dry run: fast, no voice, no video
-  const asGuide = { guide: opts.guide === 'collect' ? 'collect' : true, dryRun: true, docx: documents.includes('docx') }
+  const asGuide = { guide: opts.guide === 'collect' ? 'collect' : true, dryRun: true, docx: documents.includes('docx'), interactive: documents.includes('interactive') }
   const guideOnly = documents.length > 0 && !media.length
   if (guideOnly) opts = { ...opts, ...asGuide }
   mkdirSync(dirname(out), { recursive: true })
@@ -164,7 +165,7 @@ export const render = async (loaded, opts = {}, config = loadConfig()) => {
     // Only documents: what they are called, for the API's links
     if (result.guide && !result.paths) {
       const g = result.guide
-      result.files = Object.fromEntries(Object.entries({ guide: g.html, guideMarkdown: g.markdown, pdf: g.pdf?.path, docx: g.docx }).filter(([, f]) => f).map(([k, f]) => [k, basename(f)]))
+      result.files = Object.fromEntries(Object.entries({ guide: g.html, guideMarkdown: g.markdown, pdf: g.pdf?.path, docx: g.docx, interactive: g.interactive }).filter(([, f]) => f).map(([k, f]) => [k, basename(f)]))
       return result
     }
     // A dry run or what `narrate` collects has no video to export from
@@ -172,7 +173,7 @@ export const render = async (loaded, opts = {}, config = loadConfig()) => {
     const done = media.length === 1 && media[0] === 'video' ? result : await exportExtras(result, media, config)
     if (!result.guide) return done
     const g = result.guide
-    Object.assign(done.paths, { guide: g.html, guideMarkdown: g.markdown, pdf: g.pdf?.path, docx: g.docx })
+    Object.assign(done.paths, { guide: g.html, guideMarkdown: g.markdown, pdf: g.pdf?.path, docx: g.docx, interactive: g.interactive })
     return recordFiles(done)
   } finally {
     clearTimeout(timer)

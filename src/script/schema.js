@@ -7,12 +7,14 @@
 // A step is an object with exactly one action key: { click: "#buy" }, { say: "Hello" }…
 import { z } from 'zod'
 import { documentOptions, documentSteps } from './document.js'
+import { captureStep, fixtures, mock, review } from './live.js'
 import { maskRule } from './mask-rule.js'
+import { sceneSchema } from './scene.js'
 
 // What a render can hand over: media (one recording) and documents (a quick pass). The one list: render/index.js,
 // the API's jobs and the MCP tool take it from here
 export const MEDIA = /** @type {const} */ (['video', 'audio', 'silent'])
-export const DOCUMENTS = /** @type {const} */ (['guide', 'pdf', 'docx'])
+export const DOCUMENTS = /** @type {const} */ (['guide', 'pdf', 'docx', 'interactive'])
 export const EXPORTS = /** @type {const} */ ([...MEDIA, ...DOCUMENTS])
 
 // How to find an element. A string is a Playwright selector (CSS, `text=…`, `xpath=…`); the object forms
@@ -116,8 +118,15 @@ export const STEPS = {
   reload: z.union([z.literal(true), z.null()]).describe('Reload the page'),
   pause: ms.describe('Let the viewer look'),
   sound: sound.describe('Play a sound: click, pop, ding, whoosh or a file; { file, volume, wait }'),
-  wait: z.union([ms, z.object({ target: target.optional(), url: z.string().optional(), text: z.string().optional(), timeout: ms.optional(), state: z.enum(['visible', 'hidden', 'attached', 'detached']).optional() }).strict()])
+  wait: z.union([ms, z.object({ target: target.optional(), url: z.string().optional(), text: z.string().optional(), timeout: ms.optional(), state: z.enum(['visible', 'hidden', 'attached', 'detached']).optional(),
+    note: z.string().min(1).max(60).optional().describe('A badge shown after the cut, so the jump is explained: "⏩ 2 minutes later"') }).strict()])
     .describe('Wait off camera (cut from the video): an element, a URL, a text or milliseconds'),
+  fast: z.lazy(() => z.object({
+    speed: z.number().min(1.5).max(10).optional().describe('How much faster (default 3)'),
+    badge: z.union([z.string().min(1).max(40), z.literal(false)]).optional().describe('The badge while it runs (default "⏩ 3×"); false for none'),
+    steps: z.array(step),
+  }).strict())
+    .describe('Steps shown sped up, with a ⏩ badge: a long form filled at 3× before the field that matters. Their sounds are left out; narration waits until after'),
   blur: z.union([target, z.array(target)]).describe('Blur personal data from now on'),
   upload: z.object({ target, files: z.union([z.string(), z.array(z.string())]) }).strict().describe('Put files in an <input type=file> (paths relative to the script or job assets)'),
   offCamera: z.lazy(() => z.array(step)).describe('Steps that happen but are cut from the video'),
@@ -131,6 +140,13 @@ export const STEPS = {
   repeat: z.lazy(() => z.object({ times: z.number().int().min(1).max(500).optional(), each: z.array(z.unknown()).max(500).optional(), as: z.string().regex(/^\w+$/).optional(), steps: z.array(step) }).strict()
     .refine(r => r.times || r.each, 'repeat needs times or each'))
     .describe('Repeat steps `times` times, or once per item of `each` ({{index}}, {{item}} or the name in `as`)'),
+  capture: captureStep(target),
+  scene: sceneSchema({
+    say: z.string().optional().describe('Narration while the scene is on screen'),
+    ms: ms.optional().describe('How long it stays after it is drawn and the narration ends (default 1200)'),
+    background: titleLook.background,
+    ...prosody,
+  }).describe('An animated explainer on the whole screen: a flow of boxes, a line of steps, a number counting up, a before and after, or figures. Drawn in the theme colors'),
   ...documentSteps(target),
 }
 
@@ -187,7 +203,7 @@ const common = {
     .describe('Background music, looped and lowered under the voice: a file or URL, one of your tracks by name (tourwright music), a mood (upbeat, corporate, calm, acoustic, tech, cinematic: one of your tracks of that mood, else a built-in loop) or none'),
   vars: z.record(z.string().regex(/^\w+$/), z.unknown()).optional().describe('Variables: {{name}} in any text is replaced with its value'),
   export: z.array(z.enum(EXPORTS)).min(1).optional()
-    .describe('What to deliver (default [video]): video = the narrated .mp4, audio = only the sound (.mp3), silent = the video without sound, guide = a step-by-step guide (HTML and Markdown), pdf and docx = that guide as a PDF or a Word file. Only what is asked for is made, one after another'),
+    .describe('What to deliver (default [video]): video = the narrated .mp4, audio = only the sound (.mp3), silent = the video without sound, guide = a step-by-step guide (HTML and Markdown), pdf and docx = that guide as a PDF or a Word file, interactive = a tour to click through (one .html: guided and practice modes, chapters, search). Only what is asked for is made, one after another'),
 }
 
 const browser = z.object({
@@ -211,6 +227,10 @@ const browser = z.object({
     .describe('Things the app puts in the way (its own product tour, a cookie banner, a chat bubble): clicked off camera whenever they show up, like { role: button, name: Skip }'),
   blocks: z.record(z.string().regex(/^[\w-]+$/), z.array(step)).optional().describe('Reusable groups of steps, inserted with `use`'),
   document: documentOptions.optional(),
+  ...fixtures,
+  mocks: z.array(mock).max(100).optional()
+    .describe('Services the page calls, answered by the script: { url: "**/api/status*", json: { state: done } }, or a `sequence` that changes over time'),
+  review: review.optional(),
   steps: z.array(step).min(1),
 }).strict()
 
@@ -226,8 +246,9 @@ const slide = z.object({
   chapter: z.string().optional(),
   motion: z.enum(['none', 'zoom-in', 'zoom-out', 'pan']).optional().describe('Slow camera movement over the slide'),
   sound: sound.optional().describe('A sound when the slide appears'),
+  scene: sceneSchema().optional().describe('An animated scene instead of a title, image or html: { kind: flow | steps | counter | compare | stats, … }'),
   ...prosody,
-}).strict().refine(s => s.title || s.image || s.html || s.say, 'a slide needs title, image, html or say')
+}).strict().refine(s => s.title || s.image || s.html || s.say || s.scene, 'a slide needs title, image, html, scene or say')
 
 const slides = z.object({
   type: z.literal('slides'),
@@ -283,6 +304,7 @@ export const jsonSchema = () => {
     offCamera: steps,
     if: { type: 'object', properties: { ...strip(toJson(z.object(condition))).properties, then: steps, else: steps }, required: ['then'], additionalProperties: false },
     try: { oneOf: [steps, { type: 'object', properties: { steps, timeout: { type: 'integer', minimum: 0 } }, required: ['steps'], additionalProperties: false }] },
+    fast: { type: 'object', properties: { speed: { type: 'number', minimum: 1.5, maximum: 10 }, badge: { oneOf: [{ type: 'string' }, { const: false }] }, steps }, required: ['steps'], additionalProperties: false },
     repeat: { type: 'object', properties: { times: { type: 'integer', minimum: 1, maximum: 500 }, each: { type: 'array' }, as: { type: 'string' }, steps }, required: ['steps'], additionalProperties: false },
   }
   const stepDef = {

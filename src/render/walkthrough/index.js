@@ -27,6 +27,8 @@ import { markOffered } from '#render/steps/targets.js'
 import { safePath, toDataUrl } from '#render/page/theme.js'
 import { checkMusic } from '#voice/music.js'
 import { createClock } from './clock.js'
+import { fillVars } from '#script/expand.js'
+import { cleanUp, runFixtures } from './fixtures.js'
 import { deliver } from './deliver.js'
 import { collectGuide } from '#render/guide/collect.js'
 import { createHelpers } from './helpers/index.js'
@@ -46,7 +48,8 @@ const warmVoices = (script, plan, opts, config) => {
   let warming = true
   const filmed = opts.steps ? script.steps.slice(opts.steps[0] - 1, opts.steps[1]) : script.steps
   mapLimit(spokenLines(filmed), config.tts.parallel, async ([text, prosody, line = text]) => {
-    if (!warming) return
+    // A line with a value read while filming ({{captured}}) is made when it is said
+    if (!warming || text.includes('{{')) return
     await narrate(text, withProsody(prosody.voice ?? plan.voice, lineProsody(line, prosody, plan.audio)), config, plan.speech).catch(e => log.debug(`voice ahead: ${e.message}`))
   })
   return () => {
@@ -74,7 +77,7 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
   const { name, dir, sandboxed } = loaded
   const shown = secretsShown(loaded.script.steps)
   if (shown.length) log.warn(`${shown.join(', ')}: a secret outside \`type\`/\`fill\` in \`steps\` (a narration, a caption…) can be seen or heard in the video`)
-  const script = interpolate(loaded.script, { allowed: !sandboxed || config.api.allowSecrets, config })
+  let script = interpolate(loaded.script, { allowed: !sandboxed || config.api.allowSecrets, config })
   const progress = opts.onProgress ?? (() => {})
   const plan = await planWalkthrough(loaded, script, opts, config)
   const { dryRun, safe } = plan
@@ -89,9 +92,26 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
   // --fresh: log in again instead of reusing the saved session
   if (opts.fresh && sessionFile) rmSync(sessionFile, { force: true })
 
+  // `before`: the data the video needs, made off camera; its variables go into the script. A safe dry run changes
+  // nothing in the app, so it leaves them out (and `after` too)
+  const fixtures = { loaded, guard: network.guard, vars: {} }
+  if (script.before?.length && safe) log.warn('safe dry run: `before` and `after` are not run; steps that use their variables may fail')
+  else if (script.before?.length) {
+    progress({ stage: 'before' })
+    try {
+      fixtures.vars = await runFixtures(script.before, 'before', fixtures)
+    } catch (error) {
+      await cleanUp(script.after, fixtures)
+      throw error
+    }
+    script = { ...fillVars({ ...script, after: undefined }, fixtures.vars), after: script.after }
+  }
+
   const stopWarming = plan.voice && !loaded.run ? warmVoices(script, plan, opts, config) : () => {}
   /** @type {import('./studio.js').Studio | null} */
   let studio = null
+  /** @type {Record<string, any>} */
+  let v = {}
   try {
     studio = await openStudio({ plan, script, loaded, opts, config, network, resolveUrl, sessionFile, progress })
     // Past the time limit the browser and the recording close, and the steps waiting on them fail and stop
@@ -102,12 +122,11 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     const clock = createClock(page, { dryRun, startedAt: studio.startedAt })
     progress({ stage: 'recording' })
     // What goes wrong on the page while it is filmed, for the review at the end
-    /** @type {Record<string, any>} */
-    let v = {}
     const watcher = watchPage(page, () => v.step)
     const stage = await createStage({ page, context, loaded, script, plan, clock, watcher, resolveUrl, uploads, config })
     v = createHelpers(stage, { blocker, progress, total: opts.steps ? opts.steps[1] : script.steps.length })
-    const guide = opts.guide ? collectGuide(page, v, script.language, { marks: script.document?.marks !== false, phone: /^(iphone|android)/.test(script.device ?? '') }) : null
+    v.vars = { ...fixtures.vars }
+    const guide = opts.guide ? collectGuide(page, v, script.language, { marks: script.document?.marks !== false, phone: /^(iphone|android)/.test(script.device ?? ''), plain: Boolean(opts.interactive) }) : null
 
     try {
       await runScript({ loaded, script, v, page, opts, resolveUrl, uploads })
@@ -123,6 +142,7 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     await clock.wait(800)
     clock.closeCaption()
     await stage.lookForDates()
+    await stage.lookForPrivate()
     const end = clock.now()
     const source = await studio.stop()
 
@@ -130,7 +150,7 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
       reportFindings(watcher.findings)
       // `collect`: the steps and their pictures, for `tourwright narrate`; else the guide's files
       if (guide && opts.guide === 'collect') return { entries: guide, title: plan.title, language: script.language }
-      if (guide) return { guide: writeGuide({ title: plan.title, language: script.language, entries: guide, out: opts.out, theme: plan.theme, document: docOptions, docx: opts.docx }), title: plan.title }
+      if (guide) return { guide: writeGuide({ title: plan.title, language: script.language, entries: guide, out: opts.out, theme: plan.theme, document: docOptions, docx: opts.docx, interactive: opts.interactive }), title: plan.title }
       if (safe && v.skipped.length) {
         log.info(`safe dry run: ${v.skipped.length} action${v.skipped.length > 1 ? 's' : ''} found but not performed${v.unchecked ? `; ${v.unchecked} step${v.unchecked > 1 ? 's' : ''} after them could not be checked` : ''}`)
       }
@@ -143,6 +163,7 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
   } finally {
     stopWarming()
     await studio?.close()
+    if (!safe) await cleanUp(script.after, { ...fixtures, vars: { ...fixtures.vars, ...v.vars } })
   }
 }
 

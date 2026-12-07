@@ -5,6 +5,9 @@
 //   use      login | { block, with } …inserted where they are used, with their own variables
 //   repeat   { times | each, as, steps }   the same steps several times ({{index}}, {{item}})
 //
+// Variables that only get a value while the video is made (`capture` reads them off the page, `before` gets them
+// from the app) stay as "{{name}}" here; fillVars puts them in when their step runs.
+//
 // Pure data in, pure data out: safe for scripts that come from the API.
 import { UserError } from '#core/util.js'
 
@@ -18,11 +21,15 @@ const WHOLE = /^\{\{\s*([\w.]+)\s*\}\}$/
 // `validate --no-vars`: a variable without a value is noted and left as it is written, instead of an error
 /** @type {Set<string> | null} */
 let unset = null
+// The variables that get their value later, while the video is made; `true`: any one may (a `before` module)
+/** @type {Set<string> | true | null} */
+let late = null
 
 const lookup = (name, scope) => {
   let value = scope
   for (const part of name.split('.')) {
     if (value === null || typeof value !== 'object' || !Object.hasOwn(value, part)) {
+      if (late === true || late?.has(name.split('.')[0])) return `{{${name}}}`
       if (unset) {
         unset.add(name.split('.')[0])
         return `{{${name}}}`
@@ -56,11 +63,56 @@ export const substitute = (value, scope) => {
  */
 export const expandScript = (data, { vars: extra = {}, missing = undefined } = {}) => {
   unset = missing ?? null
+  late = lateNames(data)
   try {
     return expandAll(data, extra)
   } finally {
     unset = null
+    late = null
   }
+}
+
+/** The names `capture` steps and `before` calls give values to while the video is made */
+export const lateNames = data => {
+  if (!data || typeof data !== 'object') return null
+  const names = new Set()
+  let any = false
+  const walk = value => {
+    if (Array.isArray(value)) return value.forEach(walk)
+    if (!value || typeof value !== 'object') return
+    if (value.capture && typeof value.capture === 'object' && typeof value.capture.as === 'string') names.add(value.capture.as)
+    for (const v of Object.values(value)) walk(v)
+  }
+  walk([data.steps, data.setup, data.blocks])
+  for (const f of Array.isArray(data.before) ? data.before : []) {
+    if (f?.module) any = true
+    if (typeof f?.http?.as === 'string') names.add(f.http.as)
+    for (const n of Object.keys(f?.http?.pick ?? {})) names.add(n)
+  }
+  return any ? true : names.size ? names : null
+}
+
+/**
+ * The variables known now put in: "{{name}}" with a value in `vars` becomes it, any other stays as it is.
+ * @template T @param {T} value @param {Record<string, unknown>} vars @returns {T}
+ */
+export const fillVars = (value, vars) => {
+  if (!vars || !Object.keys(vars).length) return value
+  if (typeof value === 'string') {
+    if (!value.includes('{{')) return value
+    const known = name => Object.hasOwn(vars, name.split('.')[0])
+    const read = name => name.split('.').reduce((o, k) => (o && typeof o === 'object' ? o[k] : undefined), vars)
+    const whole = WHOLE.exec(value)
+    if (whole && known(whole[1])) return /** @type {any} */ (read(whole[1]) ?? '')
+    return /** @type {any} */ (value.replace(VAR, (all, name) => {
+      if (!known(name)) return all
+      const v = read(name)
+      return typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v ?? '')
+    }))
+  }
+  if (Array.isArray(value)) return /** @type {any} */ (value.map(v => fillVars(v, vars)))
+  if (value && typeof value === 'object') return /** @type {any} */ (Object.fromEntries(Object.entries(value).map(([k, v]) => [k, fillVars(v, vars)])))
+  return value
 }
 
 const expandAll = (data, extra) => {
@@ -109,9 +161,10 @@ const expandAll = (data, extra) => {
     return out
   }
 
-  // Steps inside other steps (offCamera, try, if) expand with the same rules
+  // Steps inside other steps (offCamera, try, if, fast) expand with the same rules
   const expandNested = (action, arg, scope, depth, where) => {
     if (action === 'offCamera') return expandSteps(arg, scope, depth + 1, where)
+    if (action === 'fast' && arg && typeof arg === 'object' && !Array.isArray(arg)) return { ...substitute({ ...arg, steps: undefined }, scope), steps: expandSteps(arg.steps, scope, depth + 1, where) }
     if (action === 'try') return Array.isArray(arg) ? expandSteps(arg, scope, depth + 1, where) : { ...substitute({ ...arg, steps: undefined }, scope), steps: expandSteps(arg?.steps, scope, depth + 1, where) }
     if (action === 'if' && arg && typeof arg === 'object') {
       const { then, else: otherwise, ...condition } = arg

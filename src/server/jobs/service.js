@@ -20,8 +20,8 @@ const OPTIONS = z.object({
   safe: z.boolean().optional(),
   width: z.number().int().min(320).max(3840).optional(),
   height: z.number().int().min(320).max(3840).optional(),
-  // What the job delivers, overriding the script's `export`: the same names (video, audio, silent, guide, pdf, docx)
-  export: z.array(z.enum(EXPORTS)).min(1).max(6).optional(),
+  // What the job delivers, overriding the script's `export`: the same names (video, audio, silent, guide, pdf, docx, interactive)
+  export: z.array(z.enum(EXPORTS)).min(1).max(EXPORTS.length).optional(),
 })
 
 const checkOptions = given => {

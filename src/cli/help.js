@@ -16,7 +16,8 @@ Usage:
       --export video,audio,silent             what to deliver: the narrated video (default), only the sound
                                               (.mp3), the video without sound; subtitles and poster always come.
                                               guide, pdf, docx: the step-by-step guide as HTML, PDF or Word,
-                                              made after the video (or alone, fast, without one)
+                                              made after the video (or alone, fast, without one).
+                                              interactive: a tour to click through (.tour.html)
       --open                                  open the video (or its folder) when it is ready
       --voice <voice>                         engine:id or alias (see \`tourwright voices\`); "none" = silent
       --quality sd|hd|fullhd|vertical|square

@@ -39,12 +39,12 @@ export const videosCommands = {
     // Only documents were asked for (export: [guide, pdf, docx]): no video, no manifest
     else if (!result.paths) return void reportGuide(result.guide, values)
     else {
-      const { video, audio, silent, thumbnail, srt, vtt, manifest, guide, pdf, docx } = result.paths
+      const { video, audio, silent, thumbnail, srt, vtt, manifest, guide, pdf, docx, interactive } = result.paths
       const row = (label, file) => (file ? `  ${label.padEnd(11)}${file}\n` : '')
       process.stderr.write(`\n  ${Math.round(result.duration)} s · ${result.chapters.length} chapters · ${result.captions.length} captions\n` +
         row('video', video && basename(video)) + row('audio', audio && basename(audio)) + row('silent', silent && basename(silent)) +
         row('subtitles', srt && [srt, vtt].filter(Boolean).map(f => basename(f)).join(', ')) + row('poster', thumbnail && basename(thumbnail)) +
-        row('guide', guide && basename(guide)) + row('pdf', pdf && basename(pdf)) + row('word', docx && basename(docx)) +
+        row('guide', guide && basename(guide)) + row('pdf', pdf && basename(pdf)) + row('word', docx && basename(docx)) + row('tour', interactive && basename(interactive)) +
         `  folder     ${dirname(manifest)}\n\n`)
       for (const f of result.guide?.review ?? []) log.warn(`document: ${f.message}`)
     }
@@ -60,7 +60,7 @@ export const videosCommands = {
     // The content steps belong to the documents: said once, not per step
     const content = loaded.kind === 'browser' ? contentSteps(loaded.script.steps) : []
     const exports = loaded.script.export ?? []
-    if (content.length && !exports.some(e => ['guide', 'pdf', 'docx'].includes(e)))
+    if (content.length && !exports.some(e => ['guide', 'pdf', 'docx', 'interactive'].includes(e)))
       log.info(`${[...new Set(content)].join(', ')}: for the documents only (export: guide, pdf or docx, or tourwright guide); a video skips them`)
     const secrets = secretsIn(loaded.script)
     if (unset) {
@@ -192,6 +192,7 @@ const reportGuide = (guide, values) => {
   log.info(`guide: ${guide.steps} steps → ${guide.html} (and .md, with its images)`)
   if (guide.pdf) log.info(`pdf: ${guide.pdf.pages} pages → ${guide.pdf.path}`)
   if (guide.docx) log.info(`word: ${guide.docx}`)
+  if (guide.interactive) log.info(`interactive: ${guide.interactive}`)
   for (const f of guide.review ?? []) log.warn(`document: ${f.message}`)
   if (values.open) openPath(guide.pdf?.path ?? guide.docx ?? guide.html)
 }

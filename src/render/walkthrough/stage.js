@@ -6,10 +6,12 @@ import { BUILT_IN_SOUNDS, builtInSound } from '#voice/effects.js'
 import { narrate, withProsody } from '#voice/index.js'
 import { lineProsody } from '#voice/lively.js'
 import { centerOf, createCursor } from '#render/page/cursor.js'
-import { checkLanguage, checkLayout } from '#render/page/review.js'
+import { checkLanguage, checkLayout, forbiddenIn, scanPage } from '#render/page/review.js'
 import { setStepTimeout } from '#render/steps/index.js'
 import { safePath } from '#render/page/theme.js'
 import { captionClear } from '#render/page/visuals.js'
+
+const WHAT = { email: 'an email address', phone: 'a phone number', id: 'an ID number' }
 
 /**
  * @param {{
@@ -51,6 +53,30 @@ export const createStage = async ({ page, context, loaded, script, plan, clock, 
     }
   }
 
+  // `review`: personal data the script does not mask, and words that must never be seen. Each one said once
+  const masked = new Set((script.mask ?? []).filter(r => typeof r === 'string'))
+  const look = { kinds: (script.review?.personal ?? ['email']).filter(k => !masked.has(k)), forbid: script.review?.forbid ?? [] }
+  const privateSeen = new Set()
+  const lookForPrivate = async () => {
+    if (!look.kinds.length && !look.forbid.length) return
+    for (const { kind, sample } of await scanPage(page, look)) {
+      const key = `${kind}|${sample}`
+      if (privateSeen.has(key)) continue
+      privateSeen.add(key)
+      watcher.add(kind === 'forbidden'
+        ? { kind: 'forbidden', message: `"${sample}" is on screen (review.forbid)` }
+        : { kind: 'privacy', message: `${WHAT[kind] ?? kind} (${sample}) is on screen: add \`mask: [${kind}]\` or \`blur\` it` })
+    }
+  }
+  // What the voice says and the captions show, against `review.forbid`
+  const heard = text => {
+    const word = forbiddenIn(text, look.forbid)
+    if (word && !privateSeen.has(`said|${word}`)) {
+      privateSeen.add(`said|${word}`)
+      watcher.add({ kind: 'forbidden', message: `"${word}" is in a caption or the narration (review.forbid)` })
+    }
+  }
+
   // Each address is looked at once: text too small to read, content wider than the video
   const laidOut = new Set()
   const lookAtLayout = async () => {
@@ -70,6 +96,7 @@ export const createStage = async ({ page, context, loaded, script, plan, clock, 
   const center = async (locator, act = false) => {
     const from = now()
     await lookForDates()
+    await lookForPrivate()
     await locator.waitFor({ state: 'visible' })
     if (act) await locator.click({ trial: true })
     const quiet = Math.max(from, clock.voiceEnd)
@@ -87,6 +114,7 @@ export const createStage = async ({ page, context, loaded, script, plan, clock, 
     await (now() < clock.voiceEnd ? idle() : clock.offClock(idle))
     await cursor.restore()
     await lookAtLayout()
+    await lookForPrivate()
   }
 
   // Sounds: a built-in one or a file next to the script
@@ -119,6 +147,7 @@ export const createStage = async ({ page, context, loaded, script, plan, clock, 
   // synthesized to time a focus is said exactly as it is in the line: never at another speed
   const synth = async (text, prosody = {}, line = text) => {
     const base = prosody.voice ?? plan.voice
+    if (text) heard(text)
     if (dryRun || !text || !base || base === 'none') return null
     // The narration's speed and, with `audio.dynamic`, the shape of the line
     const spec = withProsody(base, lineProsody(line, prosody, plan.audio))
@@ -144,6 +173,8 @@ export const createStage = async ({ page, context, loaded, script, plan, clock, 
     center,
     clearCaption,
     lookForDates,
+    lookForPrivate,
+    heard,
     settle,
     soundFile,
     transitionSound,

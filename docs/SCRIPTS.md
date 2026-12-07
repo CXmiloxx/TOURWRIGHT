@@ -117,7 +117,10 @@ Each step is an object with **exactly one** action.
 | `back` / `reload` | `true` | Goes back to the previous page / reloads it |
 | `pause` | ms | Lets the viewer look |
 | `sound` | name, file or `{ file, volume?, wait? }` | Plays a sound: built-in `click`, `pop`, `ding`, `whoosh`, or a file. `wait: true` waits until it ends |
-| `wait` | ms or `{ target?, text?, url?, timeout?, state? }` | Waits **off camera** (cut from the video) |
+| `wait` | ms or `{ target?, text?, url?, timeout?, state?, note? }` | Waits **off camera** (cut from the video). `note` shows a badge after the cut, like `"⏩ 2 min later"`, so the jump is explained |
+| `fast` | `{ steps, speed?, badge? }` | Steps shown sped up (3× by default) under a `⏩ 3×` badge: a long form filled fast before the field that matters. Their sounds are left out; a line said inside waits until after. `badge: false` for none |
+| `scene` | `{ kind, title?, say?, ms?, … }` | An animated explainer on the whole screen, drawn from data: see [Animated scenes](#animated-scenes) |
+| `capture` | `{ as, target? \| url?, attribute?, pattern? }` | Reads a value off the page into `{{as}}` for later steps: see [Live data](#live-data-capture-before-after-and-mocks) |
 | `blur` | target or list | Blurs elements from now on |
 | `upload` | `{ target, files }` | The cursor clicks where the file goes (a hidden input's drop zone too), a drawn file chooser picks the files, and they go into the `<input type=file>` (the system's own chooser never shows in a recording) |
 | `offCamera` | list of steps | Steps that happen but are cut from the video |
@@ -146,6 +149,33 @@ A field whose `<label>` is not linked to it (apps that wrap the input to add an 
 `{ label: … }`: Tourwright tries the placeholder, the accessible name and the first field after that visible
 text, and warns with the target that matches it directly. A value with a comma or a colon goes in quotes:
 `{ placeholder: "Nombres, apellidos o celular" }`.
+
+### Animated scenes
+
+A drawing explains some things better than the screen: a flow, the steps of a process, a figure. `scene` draws
+one from data, on the whole screen, in the theme's colors, while the voice explains it. Between the screens of a
+walkthrough it is a step; in a slides video it is a slide (`- scene: { … }`).
+
+```yaml
+- scene: { kind: flow, title: How a customer gets in, nodes: [Profile, Sign up, Credit check, Request], highlight: [Profile, Sign up],
+           say: "In this flow the customer is profiled and signs up, without a credit check." }
+- scene: { kind: steps, title: Enrollment, items: [Serial, Hello, Wi-Fi, Setup, Enroll, Supervise, Lock, Done], current: 5 }
+- scene: { kind: counter, from: 0, to: 2800000, format: currency, currency: COP, label: Financed }
+- scene: { kind: compare, title: Before and after, before: { title: Before, items: [Paper, 3 days] }, after: { title: Now, items: [Digital, 5 minutes] } }
+- scene: { kind: stats, stats: [ { value: 3 min, label: to sign up }, { value: 98%, label: approved } ] }
+```
+
+| `kind` | Needs | Draws |
+|---|---|---|
+| `flow` | `nodes` (2 to 8), `highlight?` | Boxes joined by arrows, one after another; the `highlight`ed ones lit, the rest dim |
+| `steps` | `items` (2 to 12), `current?` | A line of steps: the ones before `current` ticked, `current` pulsing |
+| `counter` | `to`, `from?`, `format?` (`number`, `currency`, `percent`), `currency?`, `label?` | A number counting up, written the way the script's `language` writes it |
+| `compare` | `before` and `after`, each `{ title?, items }` | Two columns: ✕ before, ✓ after |
+| `stats` | `stats`: `{ value, label }` (up to 6) | Figures in cards |
+
+Each one also takes `title`, `subtitle` and, in a walkthrough, `say` (with `voice`, `rate`…), `ms` (how long it
+holds once drawn and said, default 1200) and `background` (like a title card's). The scene holds at least until it
+has drawn itself.
 
 ### Rhythm and timing
 
@@ -233,6 +263,45 @@ dismiss:
   - { role: button, name: Skip the tour }
   - { text: Accept cookies }
 ```
+
+### Live data: `capture`, `before`, `after` and `mocks`
+
+A real app uses up what a video does: an order gets approved, an ID gets taken, a guided process gets closed. Make
+the data before the video, put it back after, and answer the services the app calls, so the same video can be
+made again (and `tourwright check` can run every day) without spending real cases.
+
+```yaml
+before:                     # off camera, before the browser opens; what they return becomes {{variables}}
+  - http: { url: "{{api}}/__test/seed", body: { kind: approved }, pick: { orderId: data.id } }
+  - module: { file: prepare.mjs }       # a local script only: export default async ({ vars }) => ({ token: '…' })
+after:                      # always, even when the render fails: the data back the way it was
+  - http: { url: "{{api}}/__test/orders/{{orderId}}", method: DELETE }
+mocks:                      # services the page calls, answered by the script
+  - url: "**/api/device/status*"
+    sequence: [ { json: { status: Pending } }, { after: 6000, json: { status: Enrolled } } ]
+steps:
+  - goto: /orders/{{orderId}}
+  - capture: { as: link, target: "#phone-link", attribute: href }
+  - capture: { as: number, target: { testId: request }, pattern: "(\\d+)" }
+  - say: Request {{number}} continues on the phone.
+  - goto: "{{link}}"
+```
+
+- `http`: `url`, `method` (GET, or POST when there is a `body`), `headers`, `body` (sent as JSON), `as` (the whole
+  answer) and `pick` (parts of it: `{ orderId: data.id }`). An answer that is not 2xx stops the render (after
+  `after` runs). In a script from the API the address goes through the same network rules as the browser.
+- `module`: a `.js` or `.mjs` file next to the script; its default export gets `{ vars }` and may return more.
+  Never from the API or MCP. Restoring a database snapshot belongs here (or in an endpoint of your demo app),
+  pointed at a demo database only.
+- `capture` reads the address (`url: true`), an `attribute`, the value of a field or the text of an element;
+  `pattern` keeps what a regular expression matches (its first group). Nothing is filmed.
+- `mocks`: `url` (a glob or a full URL), `method`, and the answer: `status`, `json` or `body`, `contentType`,
+  `headers`, `delay`. A `sequence` changes the answer: each call gets the next one (the last one repeats), or, when
+  its answers say `after`, the one whose time since the first call has passed. Nothing leaves the browser for a
+  mocked address. A service the **backend** calls is not seen by the browser: serve a mock of it from a plugin or
+  a small server of your own, and start it in `before`.
+- `{{name}}` of `capture`, `before.http.as` and `pick` gets its value when its step runs; any other unknown name is
+  still an error. A safe dry run (`--safe`) runs neither `before` nor `after`.
 
 ### Invented data on screen
 
@@ -735,6 +804,7 @@ export: [video, audio]
 | `guide` | The step-by-step guide: `.guide.html` (one file) and `.guide.md` with its pictures (from the API, a `.guide.zip` with both) |
 | `pdf` | That guide as a PDF with the script's brand (`.guide.pdf`) |
 | `docx` | That guide as a Word file (`.guide.docx`) |
+| `interactive` | That guide as a tour to click through, guided or as practice (`.tour.html`, one file): see [A tour to click through](#a-tour-to-click-through-export-interactive) |
 
 Only what is asked for is made, one thing after another, never two browsers at once: the video first, then a quick
 second pass over the same script for the guide (its pictures are never taken while filming, so the video does not
@@ -911,6 +981,24 @@ the title instead.
 Brand the documents with `theme.logo` (PNG, JPEG, WebP or SVG; its shape is kept): it goes on the cover and at the
 top of every page, over a line in the `accent`. A dark cover wants a light logo: `document.coverLogo`.
 
+#### A tour to click through: `export: interactive`
+
+```bash
+tourwright render tour.yaml --export interactive        # tour.tour.html, alone and fast (no voice, no video)
+tourwright render tour.yaml --export video,interactive  # the video, then the tour from a quick second pass
+```
+
+The same script as a demo people use instead of watching: one `.html` file with its pictures inside, to send, put
+in a help center or embed in a course. Each step shows the page as it was, with the place to click.
+
+- **Guided**: the place pulses with «Click here»; clicking it (or Next) goes on.
+- **Practice**: the place is hidden; the viewer finds it. A miss shakes the picture, and after two the place shows.
+  Steps with nothing to click have a Next button.
+- Chapters from the sections, a search over every step's text, the arrow keys, and the progress kept in the
+  browser. At the end it says how many clicks missed.
+- Embedded in a page (an LMS, a portal), it tells the page what happens with `postMessage`:
+  `{ source: 'tourwright', event: 'step' | 'complete', step, steps, misses, title }`.
+
 #### More than steps: text, notes, tables and pictures
 
 These steps write only in the documents; a video skips them.
@@ -982,8 +1070,17 @@ printed with its step and saved under `review` in the video's `.json` manifest; 
 | `silence` | 6 s or more with nothing to hear, in a narrated video | A slow page or search filmed whole: a `wait` (always cut from the video), or a shorter `ms` |
 | `loudness` | A sentence more than 4 LU quieter or louder than the narration (-16 LUFS), with its text | A `volume` in the step, or loud music over it |
 | `clipping` | A true peak over -1 dBFS, with its second | A loud sound file, or `audio.effects` lower |
-| `privacy` | A filled date field seen in the video | `mask: [date]`, or `blur` it |
+| `privacy` | A filled date field seen in the video, or personal data on screen that is not masked: email addresses (always), and phone and ID numbers when `review.personal` asks. The value is shown shortened (`an…om`), never whole | `mask: [email]` (or the kind named), or `blur` it |
+| `forbidden` | A word of `review.forbid` on the page, in a caption or in the narration (an old product name, a competitor) | The script's text, or the app's |
 | `ambiguous` | A target whose words match several elements; the first one was used | `exact: true`, `nth` or `css` |
+
+What the review looks for besides, per script:
+
+```yaml
+review:
+  personal: [email, phone, id]   # default [email]; a kind already in `mask` is not looked for
+  forbid: [OldName, "the old checkout"]
+```
 
 Every sentence of narration is leveled on its own to -16 LUFS (measured, a linear gain, a true-peak limiter only
 where a peak needs it, measured again), and the whole mix goes through a true-peak limiter at the end. Clicks and

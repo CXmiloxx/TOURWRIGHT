@@ -6,12 +6,38 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+Videos that can be made again on fresh data, scenes that explain, long forms shown fast, a review that catches
+personal data and forbidden words, and a tour people click through.
+
+### Added
+
+- `before` and `after`: HTTP calls (an app's own seed or reset endpoint) or local modules that prepare the data a
+  video needs and put it back, even when the render fails. What they return becomes `{{variables}}` (`as`, `pick`).
+- `capture`: a value read off the page (text, a field, an attribute or the address, narrowed by `pattern`) into a
+  variable for later steps: a link to open on another page, a request number to say.
+- `mocks`: services the page calls answered by the script, with a `sequence` that changes by call or by time
+  (pending, then done).
+- `scene`: animated explainers drawn from data, in the theme's colors: `flow`, `steps`, `counter` (written the
+  way the language writes numbers and currencies), `compare` and `stats`. A step of a walkthrough or a slide.
+- `fast`: steps shown sped up (3× by default) under a `⏩` badge, without their sounds; `wait.note` shows a badge
+  after a cut, like «⏩ 2 min later».
+- `review.personal` and `review.forbid`: email addresses on screen that are not masked are always reported (phone
+  and ID numbers when asked), shortened, never whole; forbidden words on the page, in captions or the narration.
+- `export: interactive`: the guide as a tour to click through in one `.html` file: guided and practice modes,
+  chapters, search, progress kept, and a `postMessage` to the page that embeds it.
+
+### Changed
+
+- A title card followed by another title or a scene stays up until the next one replaces it: the page no longer
+  shows for half a second between them.
+
 ### Fixed
 
 - `tourwright install`: ffmpeg's series moved (BtbN dropped 9.0); the download now uses 9.1, and when a series
   is gone it takes the newest one of the same major version the release still has.
 - `mask` no longer touches what Tourwright draws itself (titles, scenes, callouts, captions): with `mask: [id]`
   a counter's 4.200.000 became an invented ID number.
+- The output list printed after a render: `tour` instead of `interactive` glued to the file name.
 - Spanish narration: "QR" was heard "se u erre" with Edge's voices (Gonzalo, Salomé), which read the spelled
   letter "cu" as C and U; Q is now written "qu" ("QR" → "qu erre", "SQL" → "ese qu ele"), said right by Edge and
   Piper (checked by the sounds the voice makes, not by a transcript, which writes "QR" either way).
