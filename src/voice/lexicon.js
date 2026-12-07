@@ -10,8 +10,8 @@ const ES = {
   API: 'a pe i', APIs: 'a pe is', 'API key': 'a pe i qui', 'API keys': 'a pe i quis',
   JSON: 'yei son', CSV: 'ce ese ve', PDF: 'pe de efe', PDFs: 'pe de efes', URL: 'u erre ele', URLs: 'u erre eles',
   HTTP: 'hache te te pe', HTTPS: 'hache te te pe ese', HTML: 'hache te eme ele', CSS: 'ce ese ese',
-  SQL: 'ese cu ele', XML: 'equis eme ele', SDK: 'ese de ca', CRM: 'ce erre eme', ERP: 'e erre pe',
-  SaaS: 'sas', UI: 'u i', UX: 'u equis', ID: 'i de', IDs: 'i des', QR: 'cu erre', SMS: 'ese eme ese',
+  SQL: 'ese qu ele', XML: 'equis eme ele', SDK: 'ese de ca', CRM: 'ce erre eme', ERP: 'e erre pe',
+  SaaS: 'sas', UI: 'u i', UX: 'u equis', ID: 'i de', IDs: 'i des', QR: 'qu erre', SMS: 'ese eme ese',
   OTP: 'o te pe', IA: 'i a', AI: 'ei ai', USB: 'u ese be', GPS: 'ge pe ese', CPU: 'ce pe u', VPN: 've pe ene',
   DNS: 'de ene ese', SSL: 'ese ese ele', SSO: 'ese ese o', '2FA': 'doble factor', MFA: 'eme efe a',
   REST: 'rest', PWA: 'pe doble ve a', iOS: 'ai o ese', macOS: 'mac o ese', npm: 'ene pe eme',
@@ -34,8 +34,10 @@ const EN = {
 
 const LEXICONS = { es: ES, en: EN }
 
+// Q is written "qu", not "cu": Edge's Spanish voices read "cu" as the letters C and U ("QR" came out "se u
+// erre"); "qu" is said "cu" by every engine (checked by its sounds, not by a transcript, which writes QR either way)
 const LETTERS = {
-  es: { A: 'a', B: 'be', C: 'ce', D: 'de', E: 'e', F: 'efe', G: 'ge', H: 'hache', I: 'i', J: 'jota', K: 'ca', L: 'ele', M: 'eme', N: 'ene', Ñ: 'eñe', O: 'o', P: 'pe', Q: 'cu', R: 'erre', S: 'ese', T: 'te', U: 'u', V: 've', W: 'doble ve', X: 'equis', Y: 'ye', Z: 'zeta' },
+  es: { A: 'a', B: 'be', C: 'ce', D: 'de', E: 'e', F: 'efe', G: 'ge', H: 'hache', I: 'i', J: 'jota', K: 'ca', L: 'ele', M: 'eme', N: 'ene', Ñ: 'eñe', O: 'o', P: 'pe', Q: 'qu', R: 'erre', S: 'ese', T: 'te', U: 'u', V: 've', W: 'doble ve', X: 'equis', Y: 'ye', Z: 'zeta' },
 }
 
 // The language of a voice, from its name: es_MX-claude-high, es-CO-SalomeNeural, pocket's lola
