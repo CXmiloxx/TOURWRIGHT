@@ -35,6 +35,10 @@ personal data and forbidden words, and a tour people click through.
 
 ### Changed
 
+- The demo (`examples/app.yaml`, the video on the project page and in the README) shows all of it: an overdue
+  invoice made before the video and removed after it, the invoice number read off the page, an electronic
+  validation answered by the script, a report sped up 4×, a counter and the figures of the video as scenes, and
+  the same tour to click through (`docs/demo/tour.html`).
 - A title card followed by another title or a scene stays up until the next one replaces it: the page no longer
   shows for half a second between them.
 

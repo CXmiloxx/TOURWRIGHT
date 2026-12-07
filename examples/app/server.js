@@ -2,7 +2,9 @@
 // A small app to film and to test Tourwright against, with no dependencies: the cases real apps have.
 //   - a login whose user field is wrapped with an icon (its label is not linked to it), then a 2FA code
 //   - a customer table with emails, phones and ID numbers (for `mask`)
-//   - an upload form, a long process that says when it is done, and a live notice (server-sent events)
+//   - an upload form that answers with an invoice number, its electronic validation (a slow outside service the
+//     script answers with `mocks`), a long process that says when it is done, and a live notice (server-sent events)
+//   - /api/demo/facturas to make and remove an overdue invoice off camera (`before` and `after`)
 //
 //   node examples/app/server.js            http://127.0.0.1:4800  (PORT=… for another port)
 //   user demo@facturero.test · password demo123 · 2FA key JBSWY3DPEHPK3PXP (any authenticator app)
@@ -154,7 +156,9 @@ const page = (title, body) => `<!doctype html><html lang="es"><meta charset="utf
   td.money { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums }
   .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700 }
   .badge::before { content: ''; width: 6px; height: 6px; border-radius: 50% ; background: currentColor }
-  .ok { color: var(--ok); background: var(--ok-bg) } .warn { color: var(--warn); background: var(--warn-bg) } .idle { color: var(--muted); background: #F1F5F9 }
+  .ok { color: var(--ok); background: var(--ok-bg) } .warn { color: var(--warn); background: var(--warn-bg) } .idle { color: var(--muted); background: #F1F5F9 } .bad { color: #DC2626; background: #FEF2F2 }
+  .invoices { margin-top: 18px; padding: 0; overflow: hidden } .invoices h2 { margin: 0; padding: 14px; font-size: 15px; color: var(--ink) }
+  #check { margin-top: 10px }
   form.stack { display: grid; gap: 16px; max-width: 520px }
   .drop { display: grid; justify-items: center; gap: 6px; padding: 26px; border: 2px dashed #BFDBFE; border-radius: 14px; background: #EFF6FF; color: var(--primary); font-weight: 700; cursor: pointer; transition: background .2s }
   .drop:hover { background: #DBEAFE } .drop small { color: var(--muted); font-weight: 500 }
@@ -252,7 +256,21 @@ const CUSTOMERS = page('Clientes', shell('clientes', `
   ${person('Marta Ruiz', 'marta.ruiz@hotmail.com', '315 678 9012', 'CC 52.111.222', '$ 0', '<span class="badge ok">Al día</span>', 'linear-gradient(135deg,#34D399,#059669)')}
   </table></div>`))
 
-const INVOICES = page('Facturas', shell('facturas', `
+// Invoices in memory: two of the month, plus the ones uploaded or made through /api/demo/facturas
+const invoices = [
+  { numero: 'FAC-0039', cliente: 'Marta Ruiz', valor: '$ 320.000', estado: 'Pagada' },
+  { numero: 'FAC-0040', cliente: 'Luis Gómez', valor: '$ 430.500', estado: 'Enviada' },
+]
+let next = 41
+const newInvoice = (cliente, valor, estado) => {
+  const invoice = { numero: `FAC-${String(next++).padStart(4, '0')}`, cliente, valor, estado }
+  invoices.push(invoice)
+  return invoice
+}
+const STATE = { Pagada: 'ok', Enviada: 'idle', Vencida: 'bad', Nueva: 'warn' }
+const row = f => `<tr><td class="name">${f.numero}</td><td>${f.cliente}</td><td class="money">${f.valor}</td><td><span class="badge ${STATE[f.estado] ?? 'idle'}">${f.estado}</span></td></tr>`
+
+const INVOICES = () => page('Facturas', shell('facturas', `
   <div class="head"><div><h1>Facturas</h1><p>Sube la factura y asígnala a un cliente</p></div></div>
   <div class="card"><form id="upload" class="stack">
     <label class="drop" id="drop">${icon(I.upload, 28)}<span id="drop-text">Archivo de la factura</span><small id="drop-hint">PDF, imagen o texto · hasta 10 MB</small><input type="file" name="file"></label>
@@ -260,6 +278,7 @@ const INVOICES = page('Facturas', shell('facturas', `
     <button class="primary inline" type="submit">${icon(I.upload, 18)}Subir factura</button>
   </form>
   <p id="status" class="done" aria-live="polite" style="margin-top:16px"></p>
+  <p id="check" aria-live="polite"></p>
   <script>
     const form = document.getElementById('upload')
     form.file.onchange = () => {
@@ -267,12 +286,29 @@ const INVOICES = page('Facturas', shell('facturas', `
       document.getElementById('drop').classList.toggle('has', !!f)
       document.getElementById('drop-hint').textContent = f ? f.name + ' · listo para subir' : 'PDF, imagen o texto · hasta 10 MB'
     }
+    // The electronic validation is an outside service: it can take minutes, so the page asks every second
+    const validate = async numero => {
+      const check = document.getElementById('check')
+      const tick = async () => {
+        const { estado } = await (await fetch('/api/validacion/' + numero)).json()
+        check.innerHTML = '<span class="badge ' + (estado === 'Aceptada' ? 'ok' : 'warn') + '">Validación electrónica: ' + estado + '</span>'
+        if (estado !== 'Aceptada') setTimeout(tick, 1000)
+      }
+      tick()
+    }
     form.onsubmit = async e => {
       e.preventDefault()
       const file = form.file.files[0]
-      document.getElementById('status').textContent = file ? 'Factura ' + file.name + ' guardada' : 'Elige un archivo'
+      const status = document.getElementById('status')
+      if (!file) return (status.textContent = 'Elige un archivo')
+      const answer = await fetch('/api/facturas', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ cliente: form.customer.value }) })
+      const { numero } = await answer.json()
+      status.innerHTML = 'Factura <b data-numero="' + numero + '">' + numero + '</b> guardada'
+      validate(numero)
     }
-  </script></div>`))
+  </script></div>
+  <div class="card invoices"><h2>Facturas del mes</h2>
+  <table><tr><th>Número</th><th>Cliente</th><th>Valor</th><th>Estado</th></tr>${invoices.map(row).join('')}</table></div>`))
 
 const REPORTS = page('Reportes', `${shell('reportes', `
   <div class="head"><div><h1>Reportes</h1><p>El resumen del mes, listo para compartir</p></div>
@@ -311,6 +347,21 @@ const read = req => new Promise(resolve => {
   req.on('end', () => resolve(Object.fromEntries(new URLSearchParams(body))))
 })
 const cookie = req => /(?:^|;\s*)sid=([^;]+)/.exec(req.headers.cookie ?? '')?.[1]
+const json = (res, status, value) => {
+  res.writeHead(status, { 'content-type': 'application/json' })
+  res.end(JSON.stringify(value))
+}
+const readJson = req => new Promise(resolve => {
+  let body = ''
+  req.on('data', c => (body += c))
+  req.on('end', () => {
+    try {
+      resolve(JSON.parse(body || '{}'))
+    } catch {
+      resolve({})
+    }
+  })
+})
 const send = (res, status, html, headers = {}) => {
   res.writeHead(status, { 'content-type': 'text/html; charset=utf-8', ...headers })
   res.end(html)
@@ -336,6 +387,18 @@ export const server = createServer(async (req, res) => {
     }
     return send(res, 200, TWO_FA)
   }
+  // Off camera, for `before` and `after`: an overdue invoice made and removed (a demo app: no key needed)
+  if (url.pathname === '/api/demo/facturas' && req.method === 'POST') {
+    const { cliente = 'Ana Pérez', valor = '$ 1.250.000' } = await readJson(req)
+    return json(res, 201, newInvoice(cliente, valor, 'Vencida'))
+  }
+  const demo = /^\/api\/demo\/facturas\/(FAC-\d+)$/.exec(url.pathname)
+  if (demo && req.method === 'DELETE') {
+    const at = invoices.findIndex(f => f.numero === demo[1])
+    if (at < 0) return json(res, 404, { error: 'no existe' })
+    invoices.splice(at, 1)
+    return json(res, 200, { borrada: demo[1] })
+  }
   if (url.pathname === '/login' || url.pathname === '/') return send(res, 200, LOGIN)
   if (url.pathname === '/salir') {
     sessions.delete(cookie(req) ?? '')
@@ -343,7 +406,13 @@ export const server = createServer(async (req, res) => {
   }
   if (!session?.verified) return send(res, 303, '', { location: '/login' })
   if (url.pathname === '/clientes') return send(res, 200, CUSTOMERS)
-  if (url.pathname === '/facturas') return send(res, 200, INVOICES)
+  if (url.pathname === '/facturas') return send(res, 200, INVOICES())
+  if (url.pathname === '/api/facturas' && req.method === 'POST') {
+    const { cliente } = await readJson(req)
+    return json(res, 201, newInvoice(String(cliente ?? 'Ana Pérez'), '$ 1.250.000', 'Nueva'))
+  }
+  // The outside validation, slow as the real one: it stays in the queue (a video answers it with `mocks`)
+  if (url.pathname.startsWith('/api/validacion/')) return json(res, 200, { estado: 'En cola' })
   if (url.pathname === '/reportes') return send(res, 200, REPORTS)
   if (url.pathname === '/events') {
     res.writeHead(200, { 'content-type': 'text/event-stream', 'cache-control': 'no-cache', connection: 'keep-alive' })

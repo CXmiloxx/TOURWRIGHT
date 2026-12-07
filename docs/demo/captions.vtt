@@ -1,40 +1,43 @@
 WEBVTT
 
-00:00:08.135 --> 00:00:15.197
+00:00:09.730 --> 00:00:16.432
 Primero, escribe tu usuario o correo.
 
-00:00:15.197 --> 00:00:19.809
+00:00:16.432 --> 00:00:21.684
 Luego tu contraseña.
 
-00:00:19.809 --> 00:00:23.415
+00:00:21.684 --> 00:00:24.904
 Y pulsa Ingresar.
 
-00:00:23.415 --> 00:00:31.485
+00:00:24.904 --> 00:00:33.189
 Escribe el código de tu aplicación de autenticación.
 
-00:00:31.485 --> 00:00:37.372
+00:00:33.189 --> 00:00:39.536
 En Clientes ves a cada cliente con sus datos de contacto y su saldo.
 
-00:00:37.372 --> 00:00:43.503
+00:00:39.536 --> 00:00:46.853
 Para subir una factura, abre Facturas.
 
-00:00:43.503 --> 00:00:48.632
-Elige el archivo de la factura y el cliente.
+00:00:46.853 --> 00:00:56.530
+Las facturas vencidas se ven en rojo.
 
-00:00:48.632 --> 00:00:52.152
-Y pulsa Subir factura.
+00:00:56.530 --> 00:01:02.419
+Eliges el archivo y el cliente, y pulsas Subir factura.
 
-00:00:52.152 --> 00:00:55.040
-La factura queda guardada.
+00:01:02.419 --> 00:01:06.875
+Queda guardada con su número.
 
-00:00:55.040 --> 00:01:00.679
+00:01:06.875 --> 00:01:10.656
+Y la validación electrónica la acepta.
+
+00:01:10.656 --> 00:01:16.874
 En Reportes generas el resumen del mes.
 
-00:01:00.679 --> 00:01:05.445
+00:01:16.874 --> 00:01:20.000
 Pulsa Generar reporte.
 
-00:01:05.445 --> 00:01:10.068
+00:01:20.000 --> 00:01:28.965
 Cuando termina, aparece el resultado.
 
-00:01:10.068 --> 00:01:13.340
+00:01:28.965 --> 00:01:32.245
 Y los avisos llegan en vivo, como este pago.
