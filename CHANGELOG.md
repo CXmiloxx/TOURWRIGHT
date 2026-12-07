@@ -4,6 +4,13 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Fixed
+
+- `tourwright install`: ffmpeg's series moved (BtbN dropped 9.0); the download now uses 9.1, and when a series
+  is gone it takes the newest one of the same major version the release still has.
+
 ## [2.7.1]
 
 Up-to-date dependencies: videos are filmed with Playwright 1.65 and its newer Chromium.
