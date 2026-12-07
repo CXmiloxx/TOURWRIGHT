@@ -10,6 +10,7 @@ declare global {
     __twSseEmit?: (id: string, type: string, data: string, lastEventId?: string) => void
     // The review's probe: how many changes a click made (src/render/review.js)
     __twChanges?: number
+    __twCount?: () => boolean
     __twFields?: WeakSet<Element>
     __twProbe?: MutationObserver
     // `mask` (src/render/mask.js): what a text looks like masked, for steps that look for the real one

@@ -260,11 +260,11 @@ export const markOffered = async page => {
 // The targets a step names, to say which one was missing
 export const targetsOf = (action, arg) => {
   if (arg === null || arg === undefined || typeof arg === 'number' || typeof arg === 'boolean') return []
-  if (['goto', 'say', 'caption', 'title', 'chapter', 'press', 'scroll', 'pause', 'cursor', 'back', 'reload', 'sound', 'offCamera', 'try', 'if', 'wait',
+  if (['goto', 'say', 'caption', 'title', 'scene', 'chapter', 'press', 'scroll', 'pause', 'cursor', 'back', 'reload', 'sound', 'offCamera', 'fast', 'try', 'if', 'wait',
     'md', 'note', 'table', 'pageBreak', 'gallery'].includes(action)) return []
   if (typeof arg === 'string') return [arg]
   if (arg.from && arg.to) return [arg.from, arg.to]
-  if (action === 'shot') return arg.target ? [arg.target] : []
+  if (action === 'shot' || action === 'capture') return arg.target ? [arg.target] : []
   if ('target' in arg) return [arg.target]
   return [arg]
 }

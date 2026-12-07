@@ -130,3 +130,55 @@ export const checkLanguage = (page, language) =>
         (href ? `Its ${short(want)} version is ${href}: go there in \`goto\`` : `Open the site's ${short(want)} version, or set \`language: ${lang}\``)
     }, language ?? null)
     .catch(() => null)
+
+/**
+ * What the page shows that the script said must not be seen: personal data that is not masked (`review.personal`)
+ * and forbidden words (`review.forbid`). Our own layers (captions, bubbles) and blurred elements do not count:
+ * captions are checked with the narration. The values found come back shortened ("ju…om"), never whole.
+ * @param {import('playwright').Page} page @param {{ kinds: string[], forbid: string[] }} look
+ * @returns {Promise<{ kind: string, sample: string }[]>}
+ */
+export const scanPage = (page, look) =>
+  page
+    .evaluate(({ kinds, forbid }) => {
+      const PATTERNS = {
+        email: /[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.[\p{L}]{2,}/gu,
+        phone: /(?<![\d.$€£])(?:\+\d{1,3}[\s-]?)?\(?\d{3}\)?[\s-]?\d{3}[\s-]?\d{4}(?![\d.])/g,
+        id: /(?<![\d.,$€£]\s?)(?:\d{1,3}(?:\.\d{3}){2,3}|\d{7,12})(?![\d.,])/g,
+      }
+      const hidden = el => {
+        for (let e = el; e; e = e.parentElement) {
+          if (e.id?.startsWith('tw-') || [...(e.classList ?? [])].some(c => c.startsWith('tw-'))) return true
+          if (getComputedStyle(e).filter.includes('blur')) return true
+        }
+        return false
+      }
+      const texts = []
+      const walker = document.createTreeWalker(document.body ?? document.documentElement, NodeFilter.SHOW_TEXT)
+      for (let n = walker.nextNode(); n && texts.length < 3000; n = walker.nextNode()) {
+        const text = n.textContent?.trim()
+        const el = n.parentElement
+        if (!text || !el?.getClientRects().length) continue
+        const r = el.getBoundingClientRect()
+        if (r.bottom < 0 || r.top > innerHeight || hidden(el)) continue
+        texts.push(text)
+      }
+      for (const field of document.querySelectorAll('input:not([type=password]):not([type=hidden]), textarea')) {
+        const value = /** @type {HTMLInputElement} */ (field).value
+        if (value && field.getClientRects().length && !hidden(field)) texts.push(value)
+      }
+      const all = texts.join('\n')
+      const short = s => (s.length <= 4 ? '…' : `${s.slice(0, 2)}…${s.slice(-2)}`)
+      const found = []
+      for (const kind of kinds) for (const m of all.matchAll(PATTERNS[kind] ?? /$^/g)) found.push({ kind, sample: short(m[0]) })
+      const lower = all.toLocaleLowerCase()
+      for (const word of forbid) if (lower.includes(word.toLocaleLowerCase())) found.push({ kind: 'forbidden', sample: word })
+      return found
+    }, look)
+    .catch(() => [])
+
+/** A forbidden word in a text the viewer reads or hears; the first one, or null */
+export const forbiddenIn = (text, forbid = []) => {
+  const lower = String(text ?? '').toLocaleLowerCase()
+  return forbid.find(word => lower.includes(word.toLocaleLowerCase())) ?? null
+}

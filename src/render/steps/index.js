@@ -1,6 +1,7 @@
 // The declarative part of a walkthrough: how a step of a script becomes calls to the helpers `v`.
 // walkthrough/helpers/ gives the animated helpers that are filmed; quick.js the quick ones for `setup`.
 // Plugins' steps run here too.
+import { fillVars } from '#script/expand.js'
 import { PLUGIN_STEPS, STEPS } from '#script/schema.js'
 import { withCodes } from '#core/secrets.js'
 import { holdsSecret, log, plainText, UserError } from '#core/util.js'
@@ -56,7 +57,7 @@ export const spokenLines = steps => steps.flatMap(step => {
     case 'say':
       if (typeof arg === 'string') return arg ? [[plainText(arg), {}]] : []
       return arg.speak || arg.caption ? [[arg.speak ?? plainText(arg.caption), prosodyOf(arg)]] : []
-    case 'title': return typeof arg === 'object' && arg.say ? [[arg.say, prosodyOf(arg)]] : []
+    case 'title': case 'scene': return typeof arg === 'object' && arg.say ? [[arg.say, prosodyOf(arg)]] : []
     case 'focus': {
       const { spoken, before } = markedLine(arg.say)
       if (!spoken) return []
@@ -65,6 +66,7 @@ export const spokenLines = steps => steps.flatMap(step => {
       return /[\p{L}\p{N}]/u.test(before ?? '') ? [[plainText(spoken), prosodyOf(arg)], [plainText(before), prosodyOf(arg), plainText(spoken)]] : [[plainText(spoken), prosodyOf(arg)]]
     }
     case 'offCamera': return Array.isArray(arg) ? spokenLines(arg) : []
+    case 'fast': return spokenLines(arg.steps ?? [])
     case 'if': return [...spokenLines(arg.then ?? []), ...spokenLines(arg.else ?? [])]
     case 'try': return spokenLines(Array.isArray(arg) ? arg : (arg.steps ?? []))
     default: return []
@@ -92,6 +94,8 @@ export const runSteps = async (steps, v, page, top = true, offset = 0, parent = 
     }
     // `tourwright guide`: a screenshot before the step, with its element marked
     if (top && v.onStep) await v.onStep(step)
+    // The step after this one: a title followed by another title or a scene stays up until it comes
+    v.next = steps[index + 1]
     try {
       await runStep(step, v, page, number)
     } catch (error) {
@@ -141,10 +145,12 @@ const explain = async (error, step, page, number) => {
 
 // Steps that need the whole page: the camera held close after a zoomed focus goes back first. Typing, clicking,
 // choosing, uploading and narrating stay close; a focus decides for itself (it may glide to the next element).
-const WIDE = new Set(['goto', 'title', 'back', 'reload', 'scroll', 'scrollTo', 'highlight', 'spotlight', 'callout', 'zoom', 'drag'])
+const WIDE = new Set(['goto', 'title', 'scene', 'back', 'reload', 'scroll', 'scrollTo', 'highlight', 'spotlight', 'callout', 'zoom', 'drag'])
 
-const runStep = async (step, v, page, number) => {
+const runStep = async (raw, v, page, number) => {
     if (v.beforeStep) await v.beforeStep()
+    // The variables read so far (`capture`, `before`) go in now, when the step runs
+    const step = fillVars(raw, v.vars)
     const [action, arg] = Object.entries(step)[0]
     if (WIDE.has(action)) await v.releaseCamera?.()
     const find = (t, visible = true) => resolveTarget(page, t, stepTimeout(page), { visible, note: v.note })
@@ -163,6 +169,7 @@ const runStep = async (step, v, page, number) => {
         else await v.say(arg.caption ?? arg.speak, { speak: arg.speak, ms: arg.ms, ...prosodyOf(arg) })
         break
       case 'caption': await v.say(arg, { silent: true }); break
+      case 'scene': await v.scene(arg, prosodyOf(arg)); break
       case 'chapter': await v.chapter(arg); break
       case 'click': await v.click(await find(withTarget(arg).target)); break
       case 'dblclick': await v.click(await find(withTarget(arg).target), { clickCount: 2 }); break
@@ -208,7 +215,9 @@ const runStep = async (step, v, page, number) => {
         // What a safe dry run waits for usually comes after something it did not press: a short look, never a failure
         if (safe && typeof arg === 'object') await waitFor(page, { ...arg, timeout: Math.min(arg.timeout ?? 60_000, stepTimeout(page)) }).catch(() => {})
         else await v.offCamera(() => waitFor(page, arg))
+        if (typeof arg === 'object' && arg.note && !safe) await v.badge(arg.note)
         break
+      case 'fast': await v.fast(arg.speed ?? 3, arg.badge, () => runSteps(arg.steps, v, page, false, 0, number)); break
       case 'blur': for (const t of [arg].flat()) await v.blur(locate(page, t)); break
       case 'upload': await v.upload(await find(arg.target, false), [arg.files].flat()); break
       case 'offCamera': await v.offCamera(() => runSteps(arg, v, page, false, 0, number)); break
@@ -219,6 +228,12 @@ const runStep = async (step, v, page, number) => {
         break
       }
       case 'try': await attempt(page, v, arg, number); break
+      case 'capture': {
+        v.vars ??= {}
+        v.vars[arg.as] = await captured(page, arg, () => find(arg.target, false))
+        log.info(`capture: {{${arg.as}}} = ${String(v.vars[arg.as]).slice(0, 80)}`)
+        break
+      }
       // Content for the documents: the guide collects it (render/guide/collect.js); a video has nothing to show
       case 'md': case 'note': case 'table': case 'pageBreak': case 'shot': case 'gallery':
         if (v.document) await v.document(action, arg)
@@ -236,6 +251,28 @@ const runStep = async (step, v, page, number) => {
         await plugin.run(parsed?.success ? parsed.data : arg, { page, v, locate: t => locate(page, t), dryRun: Boolean(v.dryRun) })
       }
     }
+}
+
+// `capture`: the address, an attribute, the value of a field or the text of an element, narrowed by `pattern`
+const captured = async (page, arg, find) => {
+  let value
+  if (arg.url) value = page.url()
+  else {
+    const el = (await find()).first()
+    const field = await el.evaluate(e => e instanceof HTMLInputElement || e instanceof HTMLTextAreaElement || e instanceof HTMLSelectElement)
+    value = arg.attribute ? await el.getAttribute(arg.attribute) : field ? await el.inputValue() : (await el.textContent())?.replace(/\s+/g, ' ')
+  }
+  value = String(value ?? '').trim()
+  if (!arg.pattern) return value
+  let re
+  try {
+    re = new RegExp(arg.pattern, 'u')
+  } catch (error) {
+    throw new UserError(`capture ${arg.as}: the pattern is not a regular expression (${error.message})`)
+  }
+  const m = re.exec(value)
+  if (!m) throw new UserError(`capture ${arg.as}: "${value.slice(0, 120)}" does not match ${arg.pattern}`, { code: 'capture_failed' })
+  return m[1] ?? m[0]
 }
 
 // A text on the page, real or as `mask` draws it

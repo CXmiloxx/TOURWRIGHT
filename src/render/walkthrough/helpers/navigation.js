@@ -2,6 +2,7 @@
 import { UserError } from '#core/util.js'
 import { BLOCKED_HEADER } from '#render/browser/guard-proxy.js'
 import { gotoRetrying } from '#render/browser/goto.js'
+import { setBadge } from '#render/page/badge.js'
 
 const blocked = path => new UserError(`${path}: blocked by the network policy of this server (TOURWRIGHT_ALLOWED_HOSTS / TOURWRIGHT_BLOCK_PRIVATE)`)
 
@@ -38,6 +39,30 @@ export const navigationHelpers = (s, v) => {
     pause: ms => clock.wait(ms),
     // What happens inside `fn` is cut from the video: wait minutes without boring anyone
     offCamera: fn => clock.offCamera(fn),
+    // A badge for a moment, after a cut: the viewer knows time went by
+    badge: async (text, ms = 1600) => {
+      if (s.dryRun) return
+      clock.markStart()
+      await setBadge(page, text)
+      await clock.wait(ms)
+      await setBadge(page, null)
+    },
+    // Steps shown `speed` times faster, under a badge. The voice finishes first: a line said inside waits for the end
+    fast: async (speed, badge, fn) => {
+      await clock.waitVoice()
+      clock.markStart()
+      const label = badge === false ? null : (badge ?? `⏩ ${Number(speed.toFixed(1))}×`)
+      if (label && !s.dryRun) await setBadge(page, label)
+      const from = clock.now()
+      try {
+        await fn()
+      } finally {
+        if (!s.dryRun) {
+          clock.speedUp(from, clock.now(), speed, s.plan.fps)
+          if (label) await setBadge(page, null)
+        }
+      }
+    },
     cursor: async visible => {
       s.state.cursorHidden = !visible
       await page.evaluate(hidden => document.documentElement.classList.toggle('tw-no-cursor', hidden), s.state.cursorHidden)

@@ -14,6 +14,7 @@ import { BUILT_IN_SOUNDS, builtInSound } from '#voice/effects.js'
 import { lineProsody } from '#voice/lively.js'
 import { checkMusic, placeMusic } from '#voice/music.js'
 import { autoVoice, narrate, stripMarks, withProsody } from '#voice/index.js'
+import { sceneHtml, sceneLength, startScene } from './page/scenes.js'
 import { resolveTheme, safePath, themeCss, titleHtml, toDataUrl } from './page/theme.js'
 
 // Clips and the crossfade are temporary (compose encodes the final video): fastest preset, low CRF
@@ -25,7 +26,10 @@ const TAIL = 0.7
 const DEFAULT_DURATION = 3
 
 const slideHtml = (s, theme, { width, height, image }) => {
-  const body = s.html
+  const background = (s.background ?? theme.titleBackground) === 'page' ? 'gradient' : (s.background ?? theme.titleBackground)
+  const body = s.scene
+    ? sceneHtml(s.scene, { background, logo: theme.logo })
+    : s.html
     ? `<div class="tw-html">${s.html}</div>`
     : image
       ? `<div class="tw-image" style="background-image:url('${image}')"></div>${s.title ? `<div class="tw-image-title">${escapeHtml(s.title)}</div>` : ''}`
@@ -58,7 +62,10 @@ const drawAnimation = async (page, prefix, seconds, fps) => {
   })
   const count = Math.max(1, Math.ceil(Math.min(seconds, entrance.endless ? seconds : entrance.end + 0.1) * fps))
   for (let k = 0; k < count; k++) {
-    await page.evaluate(ms => { for (const a of document.getAnimations()) a.currentTime = ms }, (k * 1000) / fps)
+    await page.evaluate(ms => {
+      for (const a of document.getAnimations()) a.currentTime = ms
+      window.__twCount?.()
+    }, (k * 1000) / fps)
     await page.screenshot({ path: `${prefix}${String(k + 1).padStart(4, '0')}.jpg`, type: 'jpeg', quality: 95 })
   }
   return count
@@ -115,7 +122,9 @@ export const renderSlides = async (loaded, opts, config = loadConfig()) => {
   let t = 0
   for (const [i, s] of script.slides.entries()) {
     const narration = narrations[i]
-    const duration = Math.max(s.duration ?? 0, narration ? narration.duration + LEAD + TAIL : (s.duration ?? DEFAULT_DURATION))
+    // A scene holds until it has drawn itself, and a beat more
+    const least = Math.max(s.duration ?? 0, s.scene ? sceneLength(s.scene) / 1000 + 1 : 0)
+    const duration = Math.max(least, narration ? narration.duration + LEAD + TAIL : (s.duration ?? DEFAULT_DURATION))
     // `frame` (the drawn PNG) and `source` (what ffmpeg reads) are filled in while drawing
     timed.push({ ...s, index: i, start: t, duration, narration, frame: '', source: '', frames: 0 })
     t += duration
@@ -150,6 +159,7 @@ export const renderSlides = async (loaded, opts, config = loadConfig()) => {
       }
       await page.setContent(slideHtml(s, theme, { width, height, image }), { waitUntil: 'load' })
       await page.evaluate(() => document.fonts?.ready)
+      if (s.scene) await startScene(page, script.language, { live: false })
       if (!image && !s.html) {
         s.frames = await drawAnimation(page, join(work, `slide-${String(s.index).padStart(3, '0')}-`), s.duration + fade, fps)
         s.source = join(work, `slide-${String(s.index).padStart(3, '0')}-%04d.jpg`)

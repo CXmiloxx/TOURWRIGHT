@@ -8,6 +8,7 @@ import { escapeHtml, holdsSecret, plainText } from '#core/util.js'
 import { stripMarks } from '#voice/index.js'
 import { entryHtml, entryMarkdown, isSolid } from './blocks.js'
 import { writeDocx } from './docx.js'
+import { writeInteractive } from './interactive.js'
 import { guidePage } from './layout.js'
 
 const WORDS = {
@@ -23,7 +24,7 @@ const plain = text => plainText(stripMarks(String(text))).replace(/\[\[[^\]]*\]\
  * What a step adds to the guide: a section, a paragraph, or a numbered step (with its screenshot).
  * `look`: a step that only shows something (highlight, zoom…): its screenshot goes with the paragraph before it.
  * `example`: the value typed, when it can be shown, for a focus on that field just before.
- * @returns {{ kind: 'section' | 'text' | 'step' | 'look', text: string, target?: any, merge?: boolean, image?: Buffer, detail?: string, example?: string, step?: number } | null}
+ * @returns {{ kind: 'section' | 'text' | 'step' | 'look', text: string, target?: any, merge?: boolean, image?: Buffer, detail?: string, example?: string, step?: number, action?: string } | null}
  */
 export const guideEntry = (step, language = 'es') => {
   const w = WORDS[language === 'en' ? 'en' : 'es']
@@ -60,9 +61,9 @@ export const guideEntry = (step, language = 'es') => {
  * <out>.guide.json (each step's text and picture, for `--compare`) and, with `docx`, <out>.guide.docx.
  * `theme`: the script's brand (accent, font, logo); `document`: its `document` options.
  * @param {{ title: string, language?: string, entries: Record<string, any>[], out: string, theme?: Record<string, any> | null,
- *   document?: Record<string, any>, docx?: boolean }} guide
+ *   document?: Record<string, any>, docx?: boolean, interactive?: boolean }} guide
  */
-export const writeGuide = ({ title, language = 'es', entries, out, theme = null, document = {}, docx = false }) => {
+export const writeGuide = ({ title, language = 'es', entries, out, theme = null, document = {}, docx = false, interactive = false }) => {
   const w = WORDS[language === 'en' ? 'en' : 'es']
   const imagesDir = `${out}.guide`
   mkdirSync(imagesDir, { recursive: true })
@@ -134,6 +135,7 @@ export const writeGuide = ({ title, language = 'es', entries, out, theme = null,
   const index = kept.filter(e => e.kind === 'step' || e.kind === 'shot').map(e => ({ n: e.n ?? null, text: e.text ?? e.caption ?? e.name ?? '', file: e.file ?? null }))
   writeFileSync(`${out}.guide.json`, `${JSON.stringify({ title, steps: index }, null, 2)}\n`)
   const result = { html: `${out}.guide.html`, markdown: `${out}.guide.md`, json: `${out}.guide.json`, images: imagesDir, steps: n, dir: dirname(out), accent: theme?.accent, footer: document?.footer ?? title, header: document?.header !== false }
+  if (interactive) result.interactive = writeInteractive({ title, language, entries: kept, out, theme }).path
   if (docx) result.docx = writeDocx({ title, language, theme, document, entries: kept, toc, words: w, out: `${out}.guide.docx` })
   return result
 }

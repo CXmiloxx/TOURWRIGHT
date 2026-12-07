@@ -150,7 +150,7 @@ export const startMcp = async config => {
         dryRun: z.boolean().optional().describe('Run the script fast without voice or video, to test it'),
         safe: z.boolean().optional().describe('A dry run that finds every element but presses, types and chooses nothing: nothing real happens in the app'),
         export: z.array(z.enum(EXPORTS)).optional()
-          .describe('What to deliver (default the script\'s, else [video]): guide = a step-by-step guide (HTML, Markdown), pdf / docx = that guide as a branded PDF or Word file. ["pdf"] alone makes only the document, fast and without voice'),
+          .describe('What to deliver (default the script\'s, else [video]): guide = a step-by-step guide (HTML, Markdown), pdf / docx = that guide as a branded PDF or Word file, interactive = a tour to click through (one .html). ["pdf"] alone makes only the document, fast and without voice'),
       }).optional().describe('Render settings that override the script'),
       wait: z.boolean().optional().describe('Wait for the video (default true); false returns the job id at once, to poll with tourwright_job'),
       waitSeconds: z.number().int().min(5).max(3600).optional().describe('How long to wait for the video before returning the job as it is (default 900)'),

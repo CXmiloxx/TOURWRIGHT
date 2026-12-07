@@ -5,6 +5,7 @@ import { log } from '#core/util.js'
 import { openDisplay, recordScreen, recordScreencast } from '#render/browser/capture.js'
 import { launch } from '#render/browser/launch.js'
 import { maskInPage } from '#render/page/mask.js'
+import { installMocks } from '#render/browser/mocks.js'
 import { setupNetwork } from '#render/browser/network.js'
 import { startGuardProxy } from '#render/browser/guard-proxy.js'
 import { OVERLAY } from '#render/page/overlay.js'
@@ -66,6 +67,7 @@ export const openStudio = async ({ plan, script, loaded, opts, config, network, 
       ...(mode === 'playwright' ? { recordVideo: { dir: rawFile, size: { width, height } } } : {}),
     })
     const closeStreams = await setupNetwork(context, network)
+    await installMocks(context, script.mocks)
     // A script that names no colors wears the site's own: read off camera from its first page
     // (a plain dry run shows nothing: it skips the page load; a guide prints in these colors, so it reads them)
     if (plan.brandFromSite && (!dryRun || opts.guide)) Object.assign(theme, await siteBrand({ browser, common, network, theme, url: firstPage(script, resolveUrl) }))
