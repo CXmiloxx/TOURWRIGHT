@@ -39,3 +39,11 @@ test('every pinned archive has a well-formed sha256', () => {
   assert.ok(Object.keys(SHA256).length >= 10)
   for (const [url, hash] of Object.entries(SHA256)) assert.match(hash, /^[0-9a-f]{64}$/, url)
 })
+
+test('a dropped ffmpeg series falls back to the newest of the same major version', async () => {
+  const { FFMPEG, newerFfmpeg } = await import('#install/sources.js')
+  const names = ['ffmpeg-n8.1-latest-linux64-gpl-8.1.tar.xz', 'ffmpeg-n9.1-latest-linux64-gpl-9.1.tar.xz', 'ffmpeg-n9.2-latest-linux64-gpl-9.2.tar.xz', 'ffmpeg-n9.3-latest-win64-gpl-9.3.zip']
+  assert.match(newerFfmpeg(FFMPEG['linux-x64'], names), /ffmpeg-n9\.2-latest-linux64-gpl-9\.2\.tar\.xz$/)
+  assert.match(newerFfmpeg(FFMPEG['win32-x64'], names), /ffmpeg-n9\.3-latest-win64-gpl-9\.3\.zip$/)
+  assert.equal(newerFfmpeg(FFMPEG['linux-arm64'], names), null)
+})

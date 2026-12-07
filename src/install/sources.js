@@ -9,9 +9,25 @@ export const PIPER_TTS = 'piper-tts==1.8.0'
 export const PIPER_WHEELS = new Set(['linux-x64', 'linux-arm64', 'darwin-x64', 'darwin-arm64', 'win32-x64'])
 export const PIPER_RELEASE = 'https://github.com/rhasspy/piper/releases/download/2023.11.14-2'
 const BTBN = 'https://github.com/BtbN/FFmpeg-Builds/releases/download/latest'
+export const BTBN_ASSETS = 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/tags/latest'
 // A release series, not the development branch: "-latest" brings its bug fixes, never a new major version
-export const FFMPEG_SERIES = '9.0'
-const btbn = target => `${BTBN}/ffmpeg-n${FFMPEG_SERIES}-latest-${target}-gpl-${FFMPEG_SERIES}.${target.startsWith('win') ? 'zip' : 'tar.xz'}`
+export const FFMPEG_SERIES = '9.1'
+const btbnName = (target, series) => `ffmpeg-n${series}-latest-${target}-gpl-${series}.${target.startsWith('win') ? 'zip' : 'tar.xz'}`
+const btbn = target => `${BTBN}/${btbnName(target, FFMPEG_SERIES)}`
+
+// BtbN keeps only the newest builds of each series: when FFMPEG_SERIES is dropped (a 404), the newest series of
+// the same major version the release still has is used. `names`: the release's asset names.
+export const newerFfmpeg = (url, names) => {
+  const m = /ffmpeg-n(\d+)\.(\d+)-latest-([\w]+)-gpl-/.exec(url)
+  if (!m) return null
+  const [, major, , target] = m
+  const series = names
+    .map(name => new RegExp(`^ffmpeg-n(${major})\\.(\\d+)-latest-${target}-gpl-\\d+\\.\\d+\\.(zip|tar\\.xz)$`).exec(name))
+    .filter(Boolean)
+    .map(found => `${found[1]}.${found[2]}`)
+    .sort((a, b) => Number(b.split('.')[1]) - Number(a.split('.')[1]))
+  return series.length ? `${BTBN}/${btbnName(target, series[0])}` : null
+}
 // A fixed uv release: every install gets the same one
 export const UV_RELEASE = 'https://github.com/astral-sh/uv/releases/download/0.13.6'
 // Any of these the system has is used; without one, uv downloads PYTHON_VERSION (every package has wheels for it)

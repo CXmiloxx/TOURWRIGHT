@@ -11,7 +11,7 @@ import { findPiperVoice } from '#voice/piper-voices.js'
 import { findBinary, isInside, log, run, UserError } from '#core/util.js'
 import { download, fetchAndExtract, findFile, inScratch, runVisible } from './download.js'
 import { pipInstall, usable } from './python.js'
-import { FFMPEG, MUSIC_BASE, MUSIC_LICENSE, MUSIC_PACK, PIPER, PIPER_RELEASE, PIPER_TTS, PIPER_VOICES, PIPER_WHEELS, exe } from './sources.js'
+import { BTBN_ASSETS, FFMPEG, MUSIC_BASE, MUSIC_LICENSE, MUSIC_PACK, PIPER, PIPER_RELEASE, PIPER_TTS, PIPER_VOICES, PIPER_WHEELS, exe, newerFfmpeg } from './sources.js'
 
 export const installVoice = async (voice, config = loadConfig()) => {
   const m = /^([a-z]{2,3})_([A-Z]{2})-([\w]+)-(x_low|low|medium|high)$/.exec(voice)
@@ -41,7 +41,16 @@ export const installFfmpeg = async (config, key) => {
   const bin = join(config.home, 'bin')
   mkdirSync(bin, { recursive: true })
   await inScratch(config.home, async dir => {
-    await fetchAndExtract(url, dir)
+    await fetchAndExtract(url, dir).catch(async error => {
+      if (!/\(404\)/.test(error.message)) throw error
+      const newer = await fetch(BTBN_ASSETS)
+        .then(r => (r.ok ? r.json() : { assets: [] }))
+        .then(release => newerFfmpeg(url, (release.assets ?? []).map(a => a.name)))
+        .catch(() => null)
+      if (!newer) throw error
+      log.warn(`ffmpeg: ${url} is gone, using ${newer}`)
+      await fetchAndExtract(newer, dir)
+    })
     for (const name of missing) {
       const found = findFile(dir, exe(name))
       if (!found) throw new Error(`${exe(name)} is not in ${url}`)
