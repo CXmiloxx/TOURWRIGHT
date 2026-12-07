@@ -5,11 +5,13 @@
 #   4. creates the GitHub release with that version's section of the CHANGELOG
 #   5. moves the major tag (`v2`) that `uses: CXmiloxx/tourwright@v2` follows
 # The Docker image is built by image.yml from the same tag. Every step skips what is already done, so a failed
-# run can be started again (Actions → release → Re-run).
+# run can be started again (Actions → release → Re-run). When the tag push starts no run (GitHub sometimes drops
+# it), start it by hand on the tag: `gh workflow run release.yml --ref vX.Y.Z`; anything but a tag is refused.
 name: release
 on:
   push:
     tags: ["v*.*.*"]
+  workflow_dispatch:
 concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
