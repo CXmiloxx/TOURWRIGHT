@@ -18,8 +18,8 @@ changes, you render again. Built for people *and* AI agents, on any server, from
 *[Leer en español](README.es.md)*
 
 <p align="center">
-  <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" alt="A Tourwright video: a login with 2FA, a guided focus on each field, invented data instead of real customers, an upload and a live notice" width="800"></a>
-  <br><sub>Made by Tourwright from <a href="examples/app.yaml">examples/app.yaml</a>, with nobody at the keyboard. <a href="docs/demo/demo.mp4">▶ Watch it with sound</a> (77 s)</sub>
+  <a href="docs/demo/demo.mp4"><img src="docs/demo/demo.gif" alt="A Tourwright video: a login with 2FA, a guided focus on each field, invented data instead of real customers, an upload whose number is read off the page, an outside service answered by the script, animated scenes and a live notice" width="800"></a>
+  <br><sub>Made by Tourwright from <a href="examples/app.yaml">examples/app.yaml</a>, with nobody at the keyboard. <a href="docs/demo/demo.mp4">▶ Watch it with sound</a> (101 s) · <a href="https://cxmiloxx.github.io/TOURWRIGHT/demo/tour.html">Click through the same tour</a></sub>
 </p>
 
 ```yaml
