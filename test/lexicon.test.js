@@ -17,6 +17,8 @@ test('numbers are said in words, agreeing with what they count', () => {
 test('acronyms without vowels are spelled; the ones read as words are left alone', () => {
   assert.equal(speakable('La CC, los PDFs, la UE, el IVA y el ADRES.', 'es'), 'La ce ce, los pe de efes, la u e, el IVA y el ADRES.')
   assert.equal(speakable('The CC and the IVA.', 'en'), 'The CC and the IVA.')
+  // Q is "qu": Edge's Spanish voices read "cu" as the letters C and U ("QR" was heard "se u erre")
+  assert.equal(speakable('Escanea el QR y los QRs, consulta en SQL.', 'es'), 'Escanea el qu erre y los qu erres, consulta en ese qu ele.')
 })
 
 test('keyboard shortcuts are said the way people say them, only inside a shortcut', () => {
