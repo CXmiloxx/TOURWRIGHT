@@ -4,10 +4,11 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.8.0]
 
 Videos that can be made again on fresh data, scenes that explain, long forms shown fast, a review that catches
-personal data and forbidden words, and a tour people click through.
+personal data and forbidden words, and a tour people click through. Several people can render on one server
+without stepping on each other, and Spanish voices say "QR" right.
 
 ### Added
 
@@ -595,6 +596,7 @@ First release.
 - Quality checks: lint (Biome), types (JSDoc checked by `tsc`), tests and a real render on the three
   systems in CI.
 
+[2.8.0]: https://github.com/CXmiloxx/tourwright/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/CXmiloxx/tourwright/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/CXmiloxx/tourwright/compare/v2.6.2...v2.7.0
 [2.6.2]: https://github.com/CXmiloxx/tourwright/compare/v2.6.1...v2.6.2
