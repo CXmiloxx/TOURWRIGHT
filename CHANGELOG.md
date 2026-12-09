@@ -4,7 +4,10 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [2.9.0]
+
+Videos made as a phone or a tablet: the app filmed in the device's own shape, drawn inside the device, with a
+finger instead of a cursor.
 
 ### Added
 
@@ -610,6 +613,7 @@ First release.
 - Quality checks: lint (Biome), types (JSDoc checked by `tsc`), tests and a real render on the three
   systems in CI.
 
+[2.9.0]: https://github.com/CXmiloxx/tourwright/compare/v2.8.0...v2.9.0
 [2.8.0]: https://github.com/CXmiloxx/tourwright/compare/v2.7.1...v2.8.0
 [2.7.1]: https://github.com/CXmiloxx/tourwright/compare/v2.7.0...v2.7.1
 [2.7.0]: https://github.com/CXmiloxx/tourwright/compare/v2.6.2...v2.7.0
