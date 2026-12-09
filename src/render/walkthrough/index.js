@@ -126,7 +126,7 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     const stage = await createStage({ page, context, loaded, script, plan, clock, watcher, resolveUrl, uploads, config })
     v = createHelpers(stage, { blocker, progress, total: opts.steps ? opts.steps[1] : script.steps.length })
     v.vars = { ...fixtures.vars }
-    const guide = opts.guide ? collectGuide(page, v, script.language, { marks: script.document?.marks !== false, phone: /^(iphone|android)/.test(script.device ?? ''), plain: Boolean(opts.interactive) }) : null
+    const guide = opts.guide ? collectGuide(page, v, script.language, { marks: script.document?.marks !== false, phone: plan.device?.kind === 'phone' && !plan.device.landscape, plain: Boolean(opts.interactive) }) : null
 
     try {
       await runScript({ loaded, script, v, page, opts, resolveUrl, uploads })
@@ -144,6 +144,8 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     await stage.lookForDates()
     await stage.lookForPrivate()
     const end = clock.now()
+    // The address the device frame shows: the site the video ends on
+    const host = URL.canParse(page.url()) ? new URL(page.url()).host : ''
     const source = await studio.stop()
     if (studio.recording) log.debug(`recording: ${studio.recording.frames} frames, ${studio.recording.dup} repeated, ${studio.recording.drop} lost`)
     const stutter = stutterOf(studio.recording, plan.fps)
@@ -162,7 +164,7 @@ export const renderBrowser = async (loaded, opts, config = loadConfig()) => {
     }
 
     progress({ stage: 'encoding' })
-    return await deliver({ source, end, clock, plan, script, loaded, browser: studio.browser, findings: watcher.findings, opts, config })
+    return await deliver({ source, end, clock, plan, script, loaded, browser: studio.browser, findings: watcher.findings, opts, config, host })
   } finally {
     stopWarming()
     await studio?.close()

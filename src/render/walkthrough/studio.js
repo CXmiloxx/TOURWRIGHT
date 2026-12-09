@@ -72,7 +72,7 @@ export const openStudio = async ({ plan, script, loaded, opts, config, network, 
     // (a plain dry run shows nothing: it skips the page load; a guide prints in these colors, so it reads them)
     if (plan.brandFromSite && (!dryRun || opts.guide)) Object.assign(theme, await siteBrand({ browser, common, network, theme, url: firstPage(script, resolveUrl) }))
     const blurCss = (script.blur ?? []).filter(t => typeof t === 'string').map(sel => `${sel} { filter: blur(8px) !important; }`).join('\n')
-    await context.addInitScript(OVERLAY, [themeCss(theme), blurCss, theme.logo])
+    await context.addInitScript(OVERLAY, [themeCss(theme), blurCss, theme.logo, Boolean(plan.device)])
     // Real data on screen becomes invented data, on every page (and frame) of the video
     if (script.mask?.length) await context.addInitScript(maskInPage, script.mask)
     const page = await context.newPage()

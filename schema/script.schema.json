@@ -93,11 +93,12 @@
               ]
             },
             "frame": {
-              "description": "window: the recording inside a browser window with rounded corners and a shadow, on a wallpaper in the theme colors (walkthroughs)",
+              "description": "window: the recording inside a browser window with rounded corners and a shadow, on a wallpaper in the theme colors (walkthroughs). device: the phone or tablet of `device` drawn around the app, with its status bar and browser bar, on that wallpaper; the video is then quality/width/height (fullhd by default) and the screen inside keeps the device's shape",
               "type": "string",
               "enum": [
                 "none",
-                "window"
+                "window",
+                "device"
               ]
             }
           },
@@ -674,11 +675,12 @@
               ]
             },
             "frame": {
-              "description": "window: the recording inside a browser window with rounded corners and a shadow, on a wallpaper in the theme colors (walkthroughs)",
+              "description": "window: the recording inside a browser window with rounded corners and a shadow, on a wallpaper in the theme colors (walkthroughs). device: the phone or tablet of `device` drawn around the app, with its status bar and browser bar, on that wallpaper; the video is then quality/width/height (fullhd by default) and the screen inside keeps the device's shape",
               "type": "string",
               "enum": [
                 "none",
-                "window"
+                "window",
+                "device"
               ]
             }
           },
@@ -847,13 +849,25 @@
           }
         },
         "device": {
-          "description": "Film the app as this device shows it: its width, its browser (user agent, touch, mobile layout) and a video in its shape (vertical for phones, 3:4 for ipad) unless quality/width/height choose one. iphone is an iPhone 15 (393 px), iphone-se 320 px, android a Pixel 7 (412 px), ipad 810 px",
+          "description": "Film the app as this device shows it: its width, its browser (user agent, touch, mobile layout), a finger instead of the mouse and a video in its shape (vertical for phones, 3:4 for tablets) unless quality/width/height choose one. iphone is an iPhone 15 (393 px), iphone-se 320 px, iphone-pro-max an iPhone 16 Pro Max (440 px), android a Pixel 7 (412 px), galaxy a Galaxy S24 (360 px), ipad 810 px, ipad-pro an iPad Pro 11 (834 px), android-tablet a Galaxy Tab S9 (640 px). With theme.frame: device the device itself is drawn around the app",
           "type": "string",
           "enum": [
             "iphone",
             "iphone-se",
+            "iphone-pro-max",
             "android",
-            "ipad"
+            "galaxy",
+            "ipad",
+            "ipad-pro",
+            "android-tablet"
+          ]
+        },
+        "orientation": {
+          "description": "How the device is held (with `device`): portrait (default) or landscape, turned on its side: its wide layout and a horizontal video",
+          "type": "string",
+          "enum": [
+            "portrait",
+            "landscape"
           ]
         },
         "scale": {

@@ -1,12 +1,16 @@
-// The mouse on camera: it travels to each element instead of jumping.
+// The mouse on camera: it travels to each element instead of jumping. On a phone or tablet it is a finger: it
+// lands on the element, seen a moment before it presses.
 import { UserError } from '#core/util.js'
 
 // How long the cursor takes to reach an element (ms): a short hop and the longest way across the screen
 export const MOVE_MIN = 280
 export const MOVE_MAX = 650
 
-/** @param {import('playwright').Page} page @param {{ width: number, height: number, dryRun: boolean }} options */
-export const createCursor = (page, { width, height, dryRun }) => {
+// How long a finger is seen on an element before it presses (ms)
+export const TOUCH_LAND = 220
+
+/** @param {import('playwright').Page} page @param {{ width: number, height: number, dryRun: boolean, touch?: boolean }} options */
+export const createCursor = (page, { width, height, dryRun, touch = false }) => {
   let at = { x: width / 2, y: height / 2 }
   return {
     get position() {
@@ -20,7 +24,14 @@ export const createCursor = (page, { width, height, dryRun }) => {
       const from = at
       at = { x, y }
       const distance = Math.hypot(x - from.x, y - from.y)
-      if (dryRun || distance < 2) return void (await page.mouse.move(x, y))
+      if (dryRun) return void (await page.mouse.move(x, y))
+      if (touch) {
+        await page.evaluate(() => document.getElementById('tw-cursor')?.classList.remove('tw-on')).catch(() => {})
+        await page.mouse.move(x, y)
+        await page.evaluate(() => document.getElementById('tw-cursor')?.classList.add('tw-on')).catch(() => {})
+        return void (await page.waitForTimeout(TOUCH_LAND))
+      }
+      if (distance < 2) return void (await page.mouse.move(x, y))
       const duration = Math.min(MOVE_MAX, Math.max(MOVE_MIN, distance * 0.9))
       const start = Date.now()
       for (;;) {

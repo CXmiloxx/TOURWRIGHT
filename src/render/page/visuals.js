@@ -275,9 +275,31 @@ export const tap = (page, x, y) =>
     ripple.classList.remove('tw-show')
     void ripple.offsetWidth
     ripple.classList.add('tw-show')
-    cursor?.classList.add('tw-down')
+    cursor?.classList.add('tw-down', 'tw-on')
     setTimeout(() => cursor?.classList.remove('tw-down'), 140)
+    // A finger lifts after the tap (the class only shows on a touch device)
+    if (document.documentElement.classList.contains('tw-touch')) setTimeout(() => cursor?.classList.remove('tw-on'), 420)
   }, /** @type {const} */ ([x, y]))
+
+// A scroll on a phone or tablet, drawn as a finger that swipes the other way: it lands below (or above) the
+// middle, slides for `ms` and lifts. Nothing happens on a desktop page (no touch class).
+/** @param {import('playwright').Page} page @param {number} dy pixels the page scrolls (negative = up) */
+export const swipe = (page, dy, ms = 520) =>
+  page.evaluate(([dy, ms]) => {
+    const cursor = document.getElementById('tw-cursor')
+    if (!cursor || !document.documentElement.classList.contains('tw-touch') || !dy) return
+    const reach = Math.min(Math.abs(dy), innerHeight * 0.32) * Math.sign(dy)
+    const from = innerHeight / 2 + reach / 2
+    Object.assign(cursor.style, { transition: 'none', left: `${innerWidth / 2}px`, top: `${from}px` })
+    cursor.classList.add('tw-on')
+    void cursor.offsetWidth
+    cursor.style.transition = `opacity .16s, top ${ms}ms cubic-bezier(.3, .6, .3, 1)`
+    cursor.style.top = `${from - reach}px`
+    setTimeout(() => {
+      cursor.classList.remove('tw-on')
+      cursor.style.transition = ''
+    }, ms + 60)
+  }, /** @type {const} */ ([dy, ms]))
 
 // The file chooser, drawn: the system's own never shows in a recording. The files to pick are listed, the first
 // one gets selected, "Open" is pressed and it closes. `step` paces it; it resolves when the chooser is gone.

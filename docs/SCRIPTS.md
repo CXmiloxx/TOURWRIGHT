@@ -52,7 +52,8 @@ title: Create your first invoice
 language: en                              # narration language (audio track, browser locale)
 voice: lessac                             # see "Voices"
 quality: hd                               # sd 854×480 · hd 1280×720 · fullhd 1920×1080 · vertical 1080×1920 · square 1080×1080
-# device: iphone                          # film it as an iphone, iphone-se, android or ipad shows it (instead of quality)
+# device: iphone                          # film it as a phone or tablet shows it (instead of quality): see "Phones and tablets"
+# orientation: landscape                  # with device: held on its side
 scale: 1                                  # how big the page is drawn: 1 desktop (default), 2 phone (default on vertical)
 baseUrl: https://app.example.com
 blur: ['[data-private]', '.email']        # CSS selectors blurred for the whole video (personal data)
@@ -413,20 +414,43 @@ sharp. The app picks its layout from that width.
 Raise it when the app looks small with empty space around it; lower it when the page does not fit. With
 `--capture screen` (Xvfb) the page is always drawn at 1×: `auto` uses a screencast for any other scale.
 
+### Phones and tablets
+
 `device` films the app as a real phone or tablet shows it, without working out a `scale`: the device's width in CSS
 pixels, its browser (user agent, touch, `pointer: coarse`, mobile layout) and a video in its shape. An app that
-serves another page to phones, or hides a menu behind a tap, shows that version.
+serves another page to phones, or hides a menu behind a tap, shows that version. The mouse becomes a finger: a dot
+that lands on each element a moment before it presses and lifts after, and `scroll` / `scrollTo` are swipes.
 
 | `device` | Page (CSS) | Video, unless `quality`/`width`/`height` choose one |
 |---|---|---|
 | `iphone` | 393 px wide (iPhone 15) | 1080×1920 |
 | `iphone-se` | 320 px | 1080×1920 |
+| `iphone-pro-max` | 440 px (iPhone 16 Pro Max) | 1080×1920 |
 | `android` | 412 px (Pixel 7) | 1080×1920 |
+| `galaxy` | 360 px (Galaxy S24) | 1080×1920 |
 | `ipad` | 810 px (iPad) | 1080×1440 |
+| `ipad-pro` | 834 px (iPad Pro 11) | 1080×1440 |
+| `android-tablet` | 640 px (Galaxy Tab S9) | 1080×1440 |
+
+`orientation: landscape` holds it on its side: its wide layout, a 1920×1080 video (1440×1080 for a tablet).
 
 ```yaml
 device: iphone      # the scale comes from the device; `scale` still wins when set
 ```
+
+`theme.frame: device` draws the device itself around the app: its body and camera (the Dynamic Island, a punch
+hole, the iPhone SE's home button), its status bar and its browser's address bar with the site's address, on the
+wallpaper of the [studio frame](#studio-frame). The screen is filmed in the device's own shape, and the video is
+the size asked for: `fullhd` (1920×1080, for YouTube or a web page) unless `quality`, `width` or `height` say
+otherwise (`quality: vertical` for a phone filling a vertical video).
+
+```yaml
+device: android
+theme: { frame: device, accent: "#3B82F6" }
+```
+
+The same script as another device, without editing it: `tourwright render app.yaml --device ipad --orientation
+landscape --frame device` (and `device`, `orientation`, `frame` in the options of the API and MCP).
 
 ## Narrated slides
 
@@ -506,7 +530,8 @@ the right language when the site declares one (`hreflang`): viewers should not s
 
 ### Studio frame
 
-`theme.frame: window` puts a walkthrough inside a browser window, with rounded corners, a soft shadow and the
+`theme.frame: window` puts a walkthrough inside a browser window (`device`: inside the phone or tablet it was
+filmed as, see [Phones and tablets](#phones-and-tablets)), with rounded corners, a soft shadow and the
 video's title in its bar, on a wallpaper of lights in the theme colors (the window itself in the theme's background). It is drawn when the video is encoded:
 the page is recorded as usual, so targets, zoom and captions do not change. Pair it with an `accent` from the
 app's own palette, `titleBackground: aurora` and `zoom` on the focus steps for a finished, studio look.

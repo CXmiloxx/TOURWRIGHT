@@ -3,6 +3,7 @@ import { UserError } from '#core/util.js'
 import { BLOCKED_HEADER } from '#render/browser/guard-proxy.js'
 import { gotoRetrying } from '#render/browser/goto.js'
 import { setBadge } from '#render/page/badge.js'
+import { swipe } from '#render/page/visuals.js'
 
 const blocked = path => new UserError(`${path}: blocked by the network policy of this server (TOURWRIGHT_ALLOWED_HOSTS / TOURWRIGHT_BLOCK_PRIVATE)`)
 
@@ -28,11 +29,18 @@ export const navigationHelpers = (s, v) => {
       await page.reload({ waitUntil: 'domcontentloaded' })
       await settle()
     },
+    // On a phone or tablet a finger swipes the page (swipe does nothing on a desktop one)
     scrollTo: async locator => {
+      const dy = await locator.first().evaluate(el => {
+        const r = el.getBoundingClientRect()
+        return r.top + r.height / 2 - innerHeight / 2
+      })
+      if (!s.dryRun) await swipe(page, dy)
       await locator.first().evaluate(el => el.scrollIntoView({ behavior: 'smooth', block: 'center' }))
       await clock.wait(900)
     },
     scroll: async dy => {
+      if (!s.dryRun) await swipe(page, dy)
       await page.evaluate(dy => window.scrollBy({ top: dy, behavior: 'smooth' }), dy)
       await clock.wait(900)
     },

@@ -15,7 +15,7 @@ import { loadPlugins } from '#plugins/index.js'
 import { applyFixes, checkScript } from '#authoring/repair.js'
 import { outputBase, render } from '#render/index.js'
 import { loadFile, fromData, parseText } from '#script/load.js'
-import { EXPORTS } from '#script/schema.js'
+import { DEVICE_NAMES, EXPORTS, ORIENTATIONS } from '#script/schema.js'
 import { fromRoot, version } from '#core/paths.js'
 import { log, sleep, UserError } from '#core/util.js'
 import { listVoices } from '#voice/index.js'
@@ -147,6 +147,9 @@ export const startMcp = async config => {
       options: z.object({
         voice: z.string().optional().describe('Voice for the whole video, overriding the script: a name from tourwright_voices'),
         quality: z.enum(['sd', 'hd', 'fullhd', 'vertical', 'square']).optional().describe('Size of the video: sd 480p, hd 720p, fullhd 1080p, vertical 1080x1920, square 1080x1080'),
+        device: z.enum(DEVICE_NAMES).optional().describe('Film it as this phone or tablet shows it, overriding the script: its width, touch and mobile layout, a finger instead of the mouse, a video in its shape'),
+        orientation: z.enum(ORIENTATIONS).optional().describe('How the device is held: portrait (default) or landscape'),
+        frame: z.enum(['none', 'window', 'device']).optional().describe('device: the phone or tablet drawn around the app, with its status and address bars, in a fullhd video (or the quality given); window: a browser window'),
         dryRun: z.boolean().optional().describe('Run the script fast without voice or video, to test it'),
         safe: z.boolean().optional().describe('A dry run that finds every element but presses, types and chooses nothing: nothing real happens in the app'),
         export: z.array(z.enum(EXPORTS)).optional()

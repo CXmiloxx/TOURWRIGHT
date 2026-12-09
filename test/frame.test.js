@@ -22,8 +22,9 @@ test('the frame filter puts the cut recording into the window', () => {
   assert.match(f, /overlay=90:66.*\[vout\]$/)
 })
 
-test('theme.frame accepts window and none only', () => {
+test('theme.frame accepts none, window and device only', () => {
   const base = { title: 't', steps: [{ goto: '/' }] }
   assert.equal(validateScript({ ...base, theme: { frame: 'window' } }).ok, true)
+  assert.equal(validateScript({ ...base, device: 'iphone', theme: { frame: 'device' } }).ok, true)
   assert.equal(validateScript({ ...base, theme: { frame: 'polaroid' } }).ok, false)
 })

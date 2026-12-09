@@ -24,7 +24,7 @@ const WHAT = { email: 'an email address', phone: 'a phone number', id: 'an ID nu
 export const createStage = async ({ page, context, loaded, script, plan, clock, watcher, resolveUrl, uploads, config }) => {
   const { dryRun, safe, pageSize } = plan
   const { now } = clock
-  const cursor = createCursor(page, { width: pageSize.width, height: pageSize.height, dryRun })
+  const cursor = createCursor(page, { width: pageSize.width, height: pageSize.height, dryRun, touch: Boolean(plan.device) })
 
   // A caption that cannot get out of the way (an element as tall as the screen) is said once per element
   const clearCaption = async (at, locator) => {

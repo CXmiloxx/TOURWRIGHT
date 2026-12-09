@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- Videos as a phone or tablet: `theme.frame: device` draws the device of `device` around the app (its body and
+  camera, status bar and browser address bar with the site's address) on the theme's wallpaper, in a 1920×1080
+  video or the size asked for; the screen is filmed in the device's own shape.
+- On a phone or tablet the cursor is a finger: a dot that lands on each element before it presses, and scrolling
+  is a swipe.
+- `orientation: landscape`: the device held on its side, with its wide layout and a horizontal video.
+- More devices: `iphone-pro-max`, `galaxy`, `ipad-pro` and `android-tablet`.
+- `--device`, `--orientation` and `--frame` (and the same options in the API and MCP): one script as several
+  devices without editing it.
+
 ## [2.8.0]
 
 Videos that can be made again on fresh data, scenes that explain, long forms shown fast, a review that catches
