@@ -191,7 +191,8 @@ const page = (title, body) => `<!doctype html><html lang="es"><meta charset="utf
     .head { flex-direction: column; align-items: flex-start; gap: 12px } .head h1 { font-size: 24px }
     .kpis { grid-template-columns: 1fr; gap: 10px } .kpi { padding: 14px 16px }
     .card { padding: 16px }
-    table { font-size: 13px } th:nth-child(3), td:nth-child(3), th:nth-child(4), td:nth-child(4), th:nth-child(6), td:nth-child(6) { display: none }
+    /* Only the customers' table drops columns (phone, ID, state): the invoices' state is what they show */
+    table { font-size: 13px } .customers :is(th, td):is(:nth-child(3), :nth-child(4), :nth-child(6)) { display: none }
     .report { grid-template-columns: 1fr } .chart { height: 110px }
     #notice { left: 16px; right: 16px; bottom: 16px }
   }
@@ -250,7 +251,7 @@ const CUSTOMERS = page('Clientes', shell('clientes', `
     <div class="card kpi"><span class="ico" style="background:#F5F3FF;color:#7C3AED">${icon(I.trend, 22)}</span><div><small>Cobrado este mes</small><b>$ 4,2 M <em>+12 %</em></b></div></div>
   </div>
   <div class="card" style="padding:0;overflow:hidden">
-  <table><tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Documento</th><th>Saldo</th><th>Estado</th></tr>
+  <table class="customers"><tr><th>Nombre</th><th>Correo</th><th>Celular</th><th>Documento</th><th>Saldo</th><th>Estado</th></tr>
   ${person('Ana Pérez', 'ana.perez@gmail.com', '300 555 1234', 'CC 1.023.456.789', '$ 1.250.000', '<span class="badge warn">Pendiente</span>', 'linear-gradient(135deg,#F472B6,#DB2777)')}
   ${person('Luis Gómez', 'lgomez@empresa.co', '311 222 3344', 'CC 79.845.123', '$ 430.500', '<span class="badge warn">Pendiente</span>', 'linear-gradient(135deg,#60A5FA,#2563EB)')}
   ${person('Marta Ruiz', 'marta.ruiz@hotmail.com', '315 678 9012', 'CC 52.111.222', '$ 0', '<span class="badge ok">Al día</span>', 'linear-gradient(135deg,#34D399,#059669)')}
