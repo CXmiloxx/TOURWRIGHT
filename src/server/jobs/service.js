@@ -4,7 +4,7 @@ import { join } from 'node:path'
 import { z } from 'zod'
 import { CAPTURE_NAMES } from '#core/config.js'
 import { fromData, parseText } from '#script/load.js'
-import { EXPORTS } from '#script/schema.js'
+import { DEVICE_NAMES, EXPORTS, ORIENTATIONS } from '#script/schema.js'
 import { newId, UserError } from '#core/util.js'
 import { QUALITIES } from '#video/quality.js'
 
@@ -16,6 +16,10 @@ const OPTIONS = z.object({
   voice: z.string().min(1).max(200).optional(),
   quality: z.enum(/** @type {[string, ...string[]]} */ (Object.keys(QUALITIES))).optional(),
   capture: z.enum(/** @type {[string, ...string[]]} */ (CAPTURE_NAMES)).optional(),
+  // The same script as another phone or tablet, held another way, drawn inside it or not
+  device: z.enum(DEVICE_NAMES).optional(),
+  orientation: z.enum(ORIENTATIONS).optional(),
+  frame: z.enum(['none', 'window', 'device']).optional(),
   dryRun: z.boolean().optional(),
   safe: z.boolean().optional(),
   width: z.number().int().min(320).max(3840).optional(),

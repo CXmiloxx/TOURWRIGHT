@@ -113,6 +113,12 @@ export const themeCss = t => `
   #tw-cursor { position: fixed; z-index: 2147483647; width: 32px; height: 32px; margin: -4px 0 0 -4px;
     pointer-events: none; transition: transform .08s; filter: drop-shadow(0 2px 3px rgba(0,0,0,.35)); }
   #tw-cursor.tw-down { transform: scale(.82); }
+  html.tw-touch #tw-cursor { width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; box-sizing: border-box; opacity: 0; filter: none;
+    background: rgba(255,255,255,.42); border: 2px solid rgba(255,255,255,.92); box-shadow: 0 0 0 1px rgba(0,0,0,.22), 0 6px 16px rgba(0,0,0,.28);
+    transition: opacity .16s, transform .12s; }
+  html.tw-touch #tw-cursor svg { display: none; }
+  html.tw-touch #tw-cursor.tw-on { opacity: 1; }
+  html.tw-touch #tw-cursor.tw-down { transform: scale(.8); }
   body:has(#tw-title) #tw-cursor, body:has(#tw-title) #tw-caption { display: none; }
   #tw-ripple { position: fixed; z-index: 2147483646; width: 54px; height: 54px; margin: -27px 0 0 -27px;
     border-radius: 50%; border: 3px solid var(--tw-accent); background: color-mix(in srgb, var(--tw-accent) 28%, transparent);

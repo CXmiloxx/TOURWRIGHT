@@ -116,6 +116,7 @@ test('device names a real browser of Playwright; an unknown one is refused', asy
   for (const [name, d] of Object.entries(DEVICES)) {
     assert.equal(validateScript({ device: name, steps: [{ goto: '/' }] }).ok, true, name)
     assert.ok(devices[d.playwright]?.viewport.width, `${name}: ${d.playwright} is not in Playwright's list`)
+    assert.ok(devices[`${d.playwright} landscape`]?.viewport.width, `${name}: no landscape ${d.playwright} in Playwright's list`)
   }
   assert.equal(validateScript({ device: 'nokia', steps: [{ goto: '/' }] }).ok, false)
 })

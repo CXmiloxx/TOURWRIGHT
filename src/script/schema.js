@@ -16,6 +16,9 @@ import { sceneSchema } from './scene.js'
 export const MEDIA = /** @type {const} */ (['video', 'audio', 'silent'])
 export const DOCUMENTS = /** @type {const} */ (['guide', 'pdf', 'docx', 'interactive'])
 export const EXPORTS = /** @type {const} */ ([...MEDIA, ...DOCUMENTS])
+// The phones and tablets a walkthrough can be filmed as (render/walkthrough/plan.js says which browser each one borrows)
+export const DEVICE_NAMES = /** @type {const} */ (['iphone', 'iphone-se', 'iphone-pro-max', 'android', 'galaxy', 'ipad', 'ipad-pro', 'android-tablet'])
+export const ORIENTATIONS = /** @type {const} */ (['portrait', 'landscape'])
 
 // How to find an element. A string is a Playwright selector (CSS, `text=…`, `xpath=…`); the object forms
 // are the robust ones (by role and accessible name, label, placeholder, visible text or test id).
@@ -175,8 +178,8 @@ const common = {
     accent: z.string().optional(), background: z.string().optional(), text: z.string().optional(),
     gradient: z.string().optional(), font: z.string().optional(), logo: z.string().optional(),
     titleAnimation: titleLook.animation, titleBackground: titleLook.background,
-    frame: z.enum(['none', 'window']).optional()
-      .describe('window: the recording inside a browser window with rounded corners and a shadow, on a wallpaper in the theme colors (walkthroughs)'),
+    frame: z.enum(['none', 'window', 'device']).optional()
+      .describe('window: the recording inside a browser window with rounded corners and a shadow, on a wallpaper in the theme colors (walkthroughs). device: the phone or tablet of `device` drawn around the app, with its status bar and browser bar, on that wallpaper; the video is then quality/width/height (fullhd by default) and the screen inside keeps the device\'s shape'),
   }).strict().optional().describe('Colors, font and logo of title cards, captions and cursor'),
   voices: z.record(z.string().regex(/^[\w-]+$/), z.string().min(1).max(200)).optional()
     .describe('The cast: names for the voices of this script, { ana: salome, guide: "piper:es_MX-claude-high?rate=-5%" }'),
@@ -209,8 +212,10 @@ const common = {
 const browser = z.object({
   type: z.literal('browser').optional(),
   ...common,
-  device: z.enum(['iphone', 'iphone-se', 'android', 'ipad']).optional()
-    .describe('Film the app as this device shows it: its width, its browser (user agent, touch, mobile layout) and a video in its shape (vertical for phones, 3:4 for ipad) unless quality/width/height choose one. iphone is an iPhone 15 (393 px), iphone-se 320 px, android a Pixel 7 (412 px), ipad 810 px'),
+  device: z.enum(DEVICE_NAMES).optional()
+    .describe('Film the app as this device shows it: its width, its browser (user agent, touch, mobile layout), a finger instead of the mouse and a video in its shape (vertical for phones, 3:4 for tablets) unless quality/width/height choose one. iphone is an iPhone 15 (393 px), iphone-se 320 px, iphone-pro-max an iPhone 16 Pro Max (440 px), android a Pixel 7 (412 px), galaxy a Galaxy S24 (360 px), ipad 810 px, ipad-pro an iPad Pro 11 (834 px), android-tablet a Galaxy Tab S9 (640 px). With theme.frame: device the device itself is drawn around the app'),
+  orientation: z.enum(ORIENTATIONS).optional()
+    .describe('How the device is held (with `device`): portrait (default) or landscape, turned on its side: its wide layout and a horizontal video'),
   scale: z.number().min(1).max(4).optional()
     .describe('How big the page is drawn: the page is width/scale CSS pixels wide, at that density. 2 (default on vertical videos) shows a phone layout that fills the screen; 1 (default otherwise) a desktop one; 2.75 on a vertical video is an iPhone (393 px)'),
   baseUrl: z.string().optional().describe('Relative paths in goto resolve against it. Local scripts may use a folder next to them ("./site/"): pages without a server'),

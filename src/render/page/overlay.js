@@ -1,6 +1,7 @@
 // Runs inside every page of the recording: the cursor, its click ripple, and the theme styles. Captions,
-// title cards and frames are added on demand by the helpers.
-export const OVERLAY = ([css, blurCss, logo]) => {
+// title cards and frames are added on demand by the helpers. On a phone or tablet (`touch`) the cursor is a
+// finger: a dot seen only while it touches the screen.
+export const OVERLAY = ([css, blurCss, logo, touch]) => {
   if (window.__tourwright) return
   window.__tourwright = { logo }
   const put = () => {
@@ -9,6 +10,7 @@ export const OVERLAY = ([css, blurCss, logo]) => {
     style.id = 'tw-style'
     style.textContent = `${css}\n${blurCss}\n nextjs-portal, [data-nextjs-toast], #__next-build-watcher { display: none !important; }`
     document.head.appendChild(style)
+    if (touch) document.documentElement.classList.add('tw-touch')
     const cursor = document.createElement('div')
     cursor.id = 'tw-cursor'
     cursor.innerHTML =
@@ -18,19 +20,24 @@ export const OVERLAY = ([css, blurCss, logo]) => {
     const ripple = document.createElement('div')
     ripple.id = 'tw-ripple'
     document.body.appendChild(ripple)
+    let lift = 0
     document.addEventListener('mousemove', e => {
       cursor.style.left = `${e.clientX}px`
       cursor.style.top = `${e.clientY}px`
     }, true)
     document.addEventListener('mousedown', e => {
-      cursor.classList.add('tw-down')
+      clearTimeout(lift)
+      cursor.classList.add('tw-down', 'tw-on')
       ripple.style.left = `${e.clientX}px`
       ripple.style.top = `${e.clientY}px`
       ripple.classList.remove('tw-show')
       void ripple.offsetWidth
       ripple.classList.add('tw-show')
     }, true)
-    document.addEventListener('mouseup', () => cursor.classList.remove('tw-down'), true)
+    document.addEventListener('mouseup', () => {
+      cursor.classList.remove('tw-down')
+      if (touch) lift = window.setTimeout(() => cursor.classList.remove('tw-on'), 280)
+    }, true)
   }
   if (document.body) put()
   else document.addEventListener('DOMContentLoaded', put)

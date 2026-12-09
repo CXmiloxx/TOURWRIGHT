@@ -21,6 +21,11 @@ Usage:
       --open                                  open the video (or its folder) when it is ready
       --voice <voice>                         engine:id or alias (see \`tourwright voices\`); "none" = silent
       --quality sd|hd|fullhd|vertical|square
+      --device <name>                         film it as a phone or tablet shows it, overriding the script:
+                                              iphone, iphone-se, iphone-pro-max, android, galaxy, ipad, ipad-pro,
+                                              android-tablet (its width, touch, a finger instead of the mouse)
+      --orientation portrait|landscape        how the device is held (default portrait)
+      --frame none|window|device              device: the phone drawn around the app, in a fullhd video
       --capture auto|screen|screencast|playwright
       --dry-run                               run the script fast, without voice or video (tests selectors)
       --safe                                  a dry run that finds every element but presses, types and chooses

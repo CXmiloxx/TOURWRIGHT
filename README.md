@@ -63,6 +63,9 @@ every redesign means recording again. Tourwright videos are **code**:
 - **Guided focus**: the tour an app shows the first time you open it. Everything dims but the element, a
   ring marks it, a bubble with a `2/4` badge explains it and the camera pushes in, right on the word the
   voice is saying.
+- **Phones and tablets**: the app filmed as an iPhone, a Pixel, a Galaxy or an iPad shows it, upright or on its
+  side, with a finger instead of the mouse; drawn inside the device, its status bar and address bar, for a
+  YouTube or landing-page video. One script, every device: `--device ipad --frame device`.
 - **Narrated slides**: title cards, images (with slow pan/zoom), HTML, crossfades. No website needed.
 - **Guides, PDFs and Word files from the same script**: a step-by-step guide with a marked picture per step, as
   HTML, Markdown, a PDF in your brand and a `.docx`, with notes, tables and galleries. When the app changes, the
